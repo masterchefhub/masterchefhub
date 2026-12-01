@@ -20,6 +20,13 @@ export const CATS = [
 export const catLabel = id => { const c = CATS.find(x => x[0] === id); return c ? c[1] : ''; };
 
 export const state = { error: null };
+/* nothing in this file may wait forever: every network step gives up after a while and says so */
+export function timeout(p, ms, what) {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => { const e = new Error('timeout'); e.code = 'mch/timeout'; e.what = what || ''; rej(e); }, ms || 12000);
+    Promise.resolve(p).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+  });
+}
 let boot = null;
 
 export function init() {
@@ -60,7 +67,7 @@ function start() {
 }
 
 async function need() {
-  const c = await init();
+  const c = await timeout(init(), 8000, 'init');
   if (!c) { const e = new Error(state.error || 'not-configured'); e.code = 'mch/' + (state.error || 'not-configured'); throw e; }
   if (!c.db) { const e = new Error('no-db'); e.code = 'mch/no-db'; throw e; }
   return c;
@@ -68,10 +75,13 @@ async function need() {
 
 /* ---------- who is signed in ---------- */
 export async function whenUser() {
-  const c = await init();
+  let c = null;
+  try { c = await timeout(init(), 8000, 'init'); } catch (e) { return null; }
   if (!c) return null;
-  if (c.auth.authStateReady) { await c.auth.authStateReady(); return c.auth.currentUser; }
-  return new Promise(r => { const un = c.auth.onAuthStateChanged(u => { un(); r(u); }); });
+  try {
+    if (c.auth.authStateReady) { await timeout(c.auth.authStateReady(), 8000, 'auth'); return c.auth.currentUser; }
+    return await timeout(new Promise(r => { const un = c.auth.onAuthStateChanged(u => { un(); r(u); }); }), 8000, 'auth');
+  } catch (e) { return c.auth.currentUser || null; }
 }
 export const emailOf = u => ((u && u.email) || '').toLowerCase();
 export const isOwner = u => !!u && emailOf(u) === OWNER.toLowerCase() && u.emailVerified === true;
@@ -94,19 +104,19 @@ export async function list(coll, opts) {
   const max = (opts && opts.max) || 100;
   const c = await need();
   const q = c.F.query(c.F.collection(c.db, coll), c.F.orderBy('createdAt', 'desc'), c.F.limit(max));
-  const s = await c.F.getDocs(q);
+  const s = await timeout(c.F.getDocs(q), 10000, 'list');
   return s.docs.map(d => Object.assign({ id: d.id }, d.data()));
 }
 export async function get(coll, id) {
   const c = await need();
-  const s = await c.F.getDoc(c.F.doc(c.db, coll, id));
+  const s = await timeout(c.F.getDoc(c.F.doc(c.db, coll, id)), 15000, 'get');
   return s.exists() ? Object.assign({ id: s.id }, s.data()) : null;
 }
 /* rows where one field equals a value (no sorting here, so no index is needed) */
 export async function listWhere(coll, field, value, max) {
   const c = await need();
   const q = c.F.query(c.F.collection(c.db, coll), c.F.where(field, '==', value), c.F.limit(max || 100));
-  const s = await c.F.getDocs(q);
+  const s = await timeout(c.F.getDocs(q), 10000, 'list');
   return s.docs.map(d => Object.assign({ id: d.id }, d.data()));
 }
 export async function count(coll) {
@@ -183,6 +193,7 @@ export function fmtDate(ts) {
 }
 export function explain(err) {
   const c = (err && err.code) || '';
+  if (c === 'mch/timeout') return 'This is taking too long. Check your connection and tap Try again.';
   if (c === 'mch/not-configured') return 'Firebase is not connected yet. Add your keys to firebase-config.js.';
   if (c === 'mch/load-failed' || c === 'mch/no-db') return 'Could not reach the database. Check your connection and that Firestore is turned on.';
   if (c === 'permission-denied' || c === 'storage/unauthorized') return 'The database rules are blocking this. Publish the Firestore rules from the setup guide.';
@@ -200,7 +211,7 @@ export function say(type, title, message) {
 /* every document in a collection (no ordering, so docs without a createdAt are included) */
 export async function listAll(coll, max) {
   const c = await need();
-  const s = await c.F.getDocs(c.F.query(c.F.collection(c.db, coll), c.F.limit(max || 500)));
+  const s = await timeout(c.F.getDocs(c.F.query(c.F.collection(c.db, coll), c.F.limit(max || 500))), 10000, 'list');
   return s.docs.map(d => Object.assign({ id: d.id }, d.data()));
 }
 export async function increment(coll, id, field, by) {

@@ -48,14 +48,31 @@ export default {
         food += unit * qty; n++;
       }
       const code = String(b.coupon || '').toUpperCase();
-      let off = 0;
+      let off = 0, shipFree = false;
+      let dyn = null;
+      if (!COUPONS[code] && /^[A-Z0-9]{3,24}$/.test(code)) {
+        /* owner-made coupons live in Firestore (anyone may read one code) */
+        try {
+          const fr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/coupons/' + code);
+          if (fr.ok) { const f = (await fr.json()).fields || {}, g = k => f[k] && (f[k].stringValue ?? f[k].integerValue ?? f[k].doubleValue ?? f[k].booleanValue);
+            dyn = { type: g('type'), value: Number(g('value')) || 0, itemId: g('itemId') || '', email: String(g('email') || '').toLowerCase(), maxUses: Number(g('maxUses')) || 0, uses: Number(g('uses')) || 0, expires: Number(g('expires')) || 0, active: g('active') !== false };
+            if (!dyn.active || (dyn.expires && Date.now() > dyn.expires) || (dyn.maxUses && dyn.uses > dyn.maxUses) || (dyn.email && dyn.email !== String(b.email || '').toLowerCase())) dyn = null; }
+        } catch (e) {}
+        if (dyn) {
+          if (dyn.type === 'percent') off = Math.round(food * Math.min(100, dyn.value) / 100);
+          else if (dyn.type === 'amount') off = Math.min(food, Math.round(dyn.value * 100));
+          else if (dyn.type === 'ship') shipFree = true;
+          else if (dyn.type === 'dish') { const pool = items.filter(i => !dyn.itemId || i.id === dyn.itemId).map(i => Number(i.unit) | 0); if (pool.length) { let best = Math.max(...pool); if (!dyn.itemId && dyn.value) best = Math.min(best, Math.round(dyn.value * 100)); off = Math.min(food, best); } }
+          if (off) { const c = await stripe(env, 'coupons', { amount_off: String(off), currency: 'usd', duration: 'once', name: 'Coupon ' + code, max_redemptions: '1' }); p['discounts[0][coupon]'] = c.id; }
+        }
+      }
       if (COUPONS[code]) {
         off = Math.round(food * COUPONS[code] / 100);
         const c = await stripe(env, 'coupons', { amount_off: String(off), currency: 'usd', duration: 'once', name: 'Coupon ' + code, max_redemptions: '1' });
         p['discounts[0][coupon]'] = c.id;
       }
       const tax = Math.round((food - off) * TAX_RATE);
-      for (const [name, amt] of [['Delivery fee', FEE], ['Sales tax', tax]]) {
+      for (const [name, amt] of [['Delivery fee', shipFree ? 0 : FEE], ['Sales tax', tax]]) {
         if (!amt) continue;
         p['line_items[' + n + '][quantity]'] = '1';
         p['line_items[' + n + '][price_data][currency]'] = 'usd';

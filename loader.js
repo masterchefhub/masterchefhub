@@ -134,6 +134,7 @@ var MCSS = '.mld2{position:fixed;inset:0;z-index:2147483000;background:#0a0a0a;d
 'html.mld2-lock,html.mld2-lock body{overflow:hidden!important}';
 var mini = null;
 function showMini() {
+  if (mini && !(mini.el && mini.el.isConnected)) mini = null;   /* a stale overlay from a frozen page must never block a new one */
   if (mini) return mini;
   var st = document.createElement('style'); st.id = 'mld2css'; st.textContent = MCSS; (document.head || root).appendChild(st);
   var el = document.createElement('div'); el.className = 'mld2'; el.id = 'mchld2'; el.setAttribute('role', 'status');
@@ -143,6 +144,7 @@ function showMini() {
   requestAnimationFrame(function () { el.classList.add('on'); bar.style.width = p + '%'; });
   timer = setInterval(function () { if (fin) return; p += (90 - p) * 0.12; bar.style.width = p.toFixed(1) + '%'; }, 120);
   mini = {
+    el: el,
     finish: function () {
       if (fin) return; fin = true; clearInterval(timer);
       var wait = Math.max(0, 600 - (Date.now() - t0));
@@ -177,7 +179,7 @@ if (S.loader !== false) {
       pageLoaded = true; if (run) run.markLoaded ? run.markLoaded() : run.finish();   /* never trap the visitor */
     }, MAX_WAIT);
   }
-  window.addEventListener('pageshow', function (e) { if (e.persisted && mini) mini.finish(); });
+  
 }
 
 window.MCHLoader = { mini: function () { return S.loader === false ? null : showMini(); } };   /* tab changes show the loading animation */
@@ -193,10 +195,21 @@ window.MCHLoader = { mini: function () { return S.loader === false ? null : show
     var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
     if (u.origin !== location.origin || !/^https?:$/.test(u.protocol)) return;
     if (u.pathname === location.pathname && u.search === location.search) return;   /* same page or #anchor */
+    /* payment pages show their own loading screen: go straight there */
+    if (/^\/(pay|checkout|secure|order-success)(\/|$)/.test(u.pathname)) return;
     e.preventDefault(); busy = true; showMini();
     setTimeout(function () { location.href = u.href; }, 550);
+    setTimeout(reset, 4000);   /* never stay stuck if the page did not change */
   }, false);
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { busy = false; var o = document.getElementById('mchld2'); if (o && o.parentNode) o.parentNode.removeChild(o); root.classList.remove('mld2-lock'); mini = null; } });
+  function reset() {
+    busy = false;
+    var o = document.getElementById('mchld2'); if (o && o.parentNode) o.parentNode.removeChild(o);
+    var c = document.getElementById('mld2css'); if (c && c.parentNode) c.parentNode.removeChild(c);
+    root.classList.remove('mld2-lock'); mini = null;
+  }
+  window.addEventListener('pageshow', reset);
+  window.addEventListener('focus', reset);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) reset(); });
 })();
 
 /* ---- speed: open the connections to Google/Firebase early ---- */

@@ -1211,6 +1211,31 @@ function cursorSet(on) {
 }
 
 /* keep the signed-in copy fresh (owner tag, password status) and show the cart count */
+/* ban / warning notices set by the owner */
+function guard(D, u) {
+  var em = (u.email || '').toLowerCase(); if (!em) return;
+  D.get('flags', em).then(function (f) {
+    try { localStorage.setItem('mch_flags', JSON.stringify({ e: em, b: !!(f && f.banned) })); } catch (x) {}
+    if (!f) return;
+    var box = function (h, p, btn, fn) {
+      if (document.getElementById('mchGuard')) return;
+      var d = document.createElement('div'); d.id = 'mchGuard'; d.setAttribute('role', 'alertdialog');
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:grid;place-items:center;padding:24px;font-family:Inter,system-ui,sans-serif;text-align:center';
+      d.innerHTML = '<div style="max-width:420px"><h1 style="font-size:1.5rem;margin-bottom:12px;letter-spacing:.04em"></h1><p style="color:#bbb;line-height:1.6;margin-bottom:22px"></p><button type="button" style="background:#fff;color:#000;border:0;padding:13px 26px;font-weight:700;font-size:.95rem;cursor:pointer"></button></div>';
+      d.querySelector('h1').textContent = h; d.querySelector('p').textContent = p; var b = d.querySelector('button'); b.textContent = btn; b.onclick = fn;
+      document.documentElement.appendChild(d); document.documentElement.style.overflow = 'hidden';
+    };
+    if (f.banned) {
+      box('Account suspended', 'This account has been suspended' + (f.reason ? ': ' + f.reason : '.') + ' If you think this is a mistake, contact support@masterchefhub.com.', 'Sign out', function () { D.init().then(function (c) { return c.A.signOut(c.auth); }).catch(function () {}).then(function () { try { localStorage.removeItem('mch_user'); } catch (x) {} location.href = '/'; }); });
+      return;
+    }
+    var w = Array.isArray(f.warnings) ? f.warnings : [], k = 'mch_warn_' + em, seen = 0;
+    try { seen = +localStorage.getItem(k) || 0; } catch (x) {}
+    if (w.length > seen) {
+      box('Warning from MasterChefHub', (w[w.length - 1] && w[w.length - 1].msg) || 'Please follow the community rules.', 'I understand', function () { try { localStorage.setItem(k, String(w.length)); } catch (x) {} var g = document.getElementById('mchGuard'); if (g) g.remove(); document.documentElement.style.overflow = ''; });
+    }
+  }).catch(function () {});
+}
 function refreshAuth() {
   if (!getUser()) return;
   var go = function () {
@@ -1218,6 +1243,7 @@ function refreshAuth() {
       return D.whenUser().then(function (u) {
         if (u) {
           D.cacheUser(u); paintUser();
+          guard(D, u);
           /* keep a small account record so the owner page can list everyone (once a day per browser) */
           try {
             var k = 'mch_acct_' + u.uid, last = +localStorage.getItem(k) || 0;
@@ -1310,6 +1336,7 @@ function softOK(a, e) {
   if (!raw || /^(mailto|tel|javascript):/i.test(raw)) return null;
   var u; try { u = new URL(a.href, location.href); } catch (x) { return null; }
   if (u.origin !== location.origin) return null;
+  if (/^\/(pay|checkout|secure|order-success)(\/|$)/.test(u.pathname)) return null;       /* payment pages load normally */
   if (u.pathname === location.pathname && u.search === location.search) return null;      /* same page or #hash */
   if (/\.[a-z0-9]{2,5}$/i.test(u.pathname) && !/\.html$/i.test(u.pathname)) return null;  /* files */
   return u;

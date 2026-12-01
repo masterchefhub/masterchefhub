@@ -96,7 +96,9 @@ export async function mount(cfg) {
   } catch (e) { /* no saved copy */ }
 
   /* who is here */
-  try { const u = await D.whenUser(); owner = D.isOwner(u); if (u) D.cacheUser(u); } catch (e) { owner = false; }
+  /* the list never waits for sign-in: the owner buttons appear when it is known */
+  try { const cu = JSON.parse(localStorage.getItem('mch_user') || 'null'); if (cu && cu.owner) owner = true; } catch (e) { /* none */ }
+  D.whenUser().then(u => { owner = D.isOwner(u); if (u) D.cacheUser(u); if (els.add) els.add.hidden = !owner; try { render(); } catch (e) { /* not ready */ } }, () => {});
   if (els.add) {
     els.add.hidden = !owner;
     els.add.addEventListener('click', openForm);
