@@ -42,17 +42,17 @@ function start() {
       if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId || /PASTE_|YOUR_/.test(cfg.apiKey + cfg.projectId + cfg.appId)) {
         state.error = 'not-configured'; return null;
       }
-      const [App, A, F] = await Promise.all([
-        import(BASE + 'firebase-app.js'),
-        import(BASE + 'firebase-auth.js'),
-        import(BASE + 'firebase-firestore.js')
-      ]);
+      /* our own copy of Firebase (same site, cached): no waiting on Google's CDN. Falls back to the CDN if it is missing. */
+      let App, A, F;
+      try { const V = await import('/vendor/firebase.js'); App = V.App; A = V.A; F = V.F; }
+      catch (e) { [App, A, F] = await Promise.all([import(BASE + 'firebase-app.js'), import(BASE + 'firebase-auth.js'), import(BASE + 'firebase-firestore.js')]); }
       const app = App.initializeApp(cfg);
       const auth = A.getAuth(app);
       /* auto-detect long polling: some browsers/networks block Firestore's default stream, which makes saving take 10+ seconds */
       let db = null;
       try {
         const opts = { experimentalAutoDetectLongPolling: true };
+        try { if (F.persistentLocalCache) opts.localCache = F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }); } catch (e) {}
         db = cfg.databaseId ? F.initializeFirestore(app, opts, cfg.databaseId) : F.initializeFirestore(app, opts);
       } catch (e) {
         try { db = cfg.databaseId ? F.getFirestore(app, cfg.databaseId) : F.getFirestore(app); } catch (e2) { db = null; }

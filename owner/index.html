@@ -9,6 +9,7 @@
 /* fast gate: anyone who is not the signed-in owner goes straight to the home page. The page re-checks with Firebase below. */
 try{var u=JSON.parse(localStorage.getItem('mch_user')||'null');if(!u||u.owner!==true)location.replace('/');}catch(e){location.replace('/');}
 </script>
+<link rel="modulepreload" href="/vendor/firebase.js"><link rel="modulepreload" href="/data.js">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/site.webmanifest">
