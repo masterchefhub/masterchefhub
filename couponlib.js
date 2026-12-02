@@ -4,7 +4,7 @@
  *  dish: one dish free (itemId = that dish, or '' = any one dish up to value dollars)
  *  free: the whole order is free (food, delivery and tax) */
 import * as D from '/data.js';
-export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['dish', 'Free dish'], ['ship', 'Free delivery'], ['free', 'Whole order free']];
+export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['dish', 'Free dish'], ['ship', 'Free delivery'], ['free', 'Whole order free'], ['feast', 'Free feast (choose 3 meals and a drink)']];
 export const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 export function makeCode(prefix) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return clean((prefix || 'MCH') + s); }
 export async function lookup(code) { const c = clean(code); if (!c) return null; const d = await D.get('coupons', c); return d; }
@@ -25,6 +25,7 @@ export function apply(c, lines, foodC) {
   else if (c.type === 'amount') r.off = Math.min(foodC, Math.round(v * 100));
   else if (c.type === 'ship') r.ship = true;
   else if (c.type === 'free') { r.off = foodC; r.ship = true; r.free = true; }
+  else if (c.type === 'feast') r.miss = 'This is a feast ticket. Redeem it at masterchefhub.com/coupons';
   else if (c.type === 'dish') {
     const pool = lines.filter(l => !c.itemId || l.id === c.itemId);
     if (!pool.length) r.miss = c.itemId ? 'Add the free dish to your cart first.' : 'Add a dish to your cart first.';
@@ -34,5 +35,27 @@ export function apply(c, lines, foodC) {
 }
 export const describe = c => {
   const v = Number(c.value) || 0;
-  return c.type === 'percent' ? v + '% off' : c.type === 'amount' ? '$' + v.toFixed(2) + ' off' : c.type === 'ship' ? 'Free delivery' : c.type === 'free' ? 'Whole order free' : (c.itemId ? 'Free dish' : 'Any one dish free' + (v ? ' up to $' + v.toFixed(2) : ''));
+  return c.type === 'percent' ? v + '% off' : c.type === 'amount' ? '$' + v.toFixed(2) + ' off' : c.type === 'ship' ? 'Free delivery' : c.type === 'free' ? 'Whole order free' : c.type === 'feast' ? 'Free feast: ' + (c.picks || 3) + ' meals and a drink' : (c.itemId ? 'Free dish' : 'Any one dish free' + (v ? ' up to $' + v.toFixed(2) : ''));
 };
+
+/* ---------- feast tickets (printed, redeemed at /coupons) ---------- */
+export const TEST_CODE = 'MCHTESTOWNER';               /* only the owner can use this one, as many times as wanted */
+export const prettyCode = c => { c = clean(c); return c.length === 15 ? c.slice(0, 3) + '-' + c.slice(3, 7) + '-' + c.slice(7, 11) + '-' + c.slice(11) : c; };
+export function strongCode() {
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint32Array(12); (crypto || window.crypto).getRandomValues(b);
+  let s = 'MCH'; for (let i = 0; i < 12; i++) s += a[b[i] % a.length]; return s;
+}
+/* tickets already printed: the owner page can switch each one on with one tap */
+export const SEED_TICKETS = [{ code: 'MCHNQ9X2FE4AGJW', name: 'Addie P.' }];
+export const feastDoc = (name, extra) => Object.assign({ type: 'feast', name: name || '', value: 0, itemId: '', email: '', picks: 3, drinks: 1, maxUses: 1, uses: 0, expires: 0, active: true, note: 'Feast ticket for ' + (name || ''), createdAt: Date.now() }, extra || {});
+/* head chef extras and the recommended list (the rest of the choices come from the whole menu) */
+export const PREMIUM = [
+  { id: 'tiramisu', premium: true },
+  { id: 'mch-beef-wellington', name: 'Beef Wellington', desc: 'Tender beef fillet wrapped in mushroom and golden pastry. Head Chef members only.', premium: true },
+  { id: 'mch-lobster-mac', name: 'Lobster mac and cheese', desc: 'Creamy baked macaroni with butter-poached lobster and a crisp crumb. Head Chef members only.', premium: true }
+];
+export const RECOMMENDED = [
+  { id: 'mch-original-steak', name: 'MCH Original Steak', desc: 'Our signature steak. Cooked how you like it, finished with garlic butter. Made by the MCH professional.', like: 'ribeye-dinner' },
+  'cookies', 'pancakes', 'cinnamon-roll', 'choc-cake', 'vanilla-cake', 'cheesecake'
+];
+export const memberOK = m => !!m && /^(head|executive)/.test(String(m.plan || '')) && (!m.until || Date.now() < m.until);

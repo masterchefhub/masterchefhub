@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var __f=JSON.parse(sessionStorage.getItem('mch_feast')||'null');if(!__f||Date.now()-__f.t>2*3600*1000)location.replace('/coupons/');}catch(e){location.replace('/coupons/');}</script>
+<script src="/loader.js"></script>
+<title>Choose your free food | MasterChefHub</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{--bg:#f6f6f4;--ink:#0a0a0a;--muted:#737373;--line:#e4e4e1;--ok:#0a7a3d;--bad:#c0262d;--accent:#ff5a1f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input,select,textarea{font-family:inherit;font-size:.95rem}
+.hd{background:#0a0a0a;color:#fff;display:flex;align-items:center;gap:12px;padding:14px 20px}
+.hd img{width:34px;height:34px;background:#fff;border-radius:10px;padding:3px}
+.hd b{letter-spacing:.24em;font-size:.8rem}.hd a.ex{margin-left:auto;color:#fff;text-decoration:none;border:1px solid #555;padding:8px 14px;border-radius:99px;font-size:.82rem;font-weight:700}
+main{max-width:1120px;margin:0 auto;padding:26px 18px 120px}
+.hero h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(2rem,6vw,3.2rem);letter-spacing:-.02em;line-height:1.05}
+.hero p{color:var(--muted);margin:8px 0 18px;max-width:620px}
+.test{background:#fff3cd;border:2px dashed #b45309;padding:12px 14px;border-radius:14px;margin-bottom:16px;font-size:.9rem;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bar{position:sticky;top:0;z-index:30;background:rgba(246,246,244,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.cnt{font-weight:800;background:#0a0a0a;color:#fff;border-radius:99px;padding:8px 16px;font-size:.86rem}.cnt.full{background:var(--ok)}
+.go{margin-left:auto;border:0;background:var(--accent);color:#fff;font-weight:800;padding:12px 24px;border-radius:99px;cursor:pointer}.go:disabled{background:#c9c9c4;cursor:not-allowed}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.chips button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 16px;font-weight:700;font-size:.84rem;cursor:pointer;white-space:nowrap}
+.chips button.on{background:#0a0a0a;border-color:#0a0a0a;color:#fff}
+h2.sec{font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;margin:22px 0 4px}
+.sub{color:var(--muted);font-size:.88rem;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.it{background:#fff;border:2px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;position:relative;transition:border-color .2s,transform .2s}
+.it.on{border-color:#0a0a0a;transform:translateY(-2px)}
+.it .im{aspect-ratio:4/3;background:#ecece8;position:relative;overflow:hidden;display:grid;place-items:center}
+.it .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.it .im .ph{font-family:'Instrument Serif',serif;font-size:2.2rem;color:#fff;background:#0a0a0a;position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10px;line-height:1.05}
+.it .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.it h3{font-size:.98rem;line-height:1.25}.it p{color:var(--muted);font-size:.8rem;flex:1}
+.it .wv{font-size:.74rem;color:var(--muted)}.it .wv s{opacity:.8}
+.pick{margin-top:8px;border:2px solid #0a0a0a;background:#fff;color:#0a0a0a;font-weight:800;border-radius:12px;padding:10px;cursor:pointer}
+.it.on .pick{background:#0a0a0a;color:#fff}
+.tag{position:absolute;top:10px;left:10px;background:#ff5a1f;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px;z-index:2}
+.tag.hc{background:#0a0a0a}
+.lock{position:absolute;inset:0;background:rgba(10,10,10,.78);color:#fff;display:grid;place-items:center;text-align:center;padding:14px;z-index:3;font-size:.86rem;font-weight:700}
+.lock a{display:inline-block;margin-top:8px;background:#fff;color:#0a0a0a;border-radius:99px;padding:8px 16px;text-decoration:none;font-weight:800}
+.panel{background:#fff;border:2px solid #0a0a0a;border-radius:22px;padding:22px;max-width:640px;margin:0 auto}
+.panel h2{font-family:'Instrument Serif',serif;font-weight:400;font-size:2rem;margin-bottom:6px}
+.sum{margin:12px 0 18px;padding-left:18px;font-size:.92rem}
+.fld{margin-bottom:12px}.fld label{display:block;font-weight:700;font-size:.82rem;margin-bottom:4px}
+.fld input,.fld textarea{width:100%;border:1.5px solid #c9c9c4;border-radius:12px;padding:12px;background:#fff;outline:none}.fld input:focus,.fld textarea:focus{border-color:#0a0a0a}
+.fld.bad input{border-color:var(--bad)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.btn{border:2px solid #0a0a0a;background:#fff;color:#0a0a0a;font-weight:800;border-radius:99px;padding:12px 22px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.fill{background:#0a0a0a;color:#fff}.btn:disabled{opacity:.5}
+.err{color:var(--bad);font-weight:700;font-size:.88rem;margin-top:8px}
+.done{text-align:center;padding:40px 10px}.done .ic{width:72px;height:72px;border-radius:50%;background:#0a0a0a;color:#fff;display:grid;place-items:center;margin:0 auto 16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0a0a0a;color:#fff;padding:12px 20px;border-radius:99px;font-weight:700;font-size:.88rem;z-index:99;opacity:0;pointer-events:none;transition:.25s}.toast.on{opacity:1}
+@media(max-width:560px){.row2{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.it h3{font-size:.9rem}.it p{display:none}}
+</style>
+</head>
+<body data-no-side>
+<header class="hd"><img src="/favicon.svg" alt=""><b>MASTERCHEFHUB</b><a class="ex" href="/coupons/" data-hard>Exit</a></header>
+<main id="app"><p class="sub">Loading your ticket...</p></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="/site.js"></script>
+<script>window.sfx=window.sfx||{hover(){},click(){},on(){},off(){},open(){},heart(){},success(){},whoops(){},boing(){}};</script>
+<script type="module">
+import * as D from '/data.js';
+import * as CP from '/couponlib.js';
+import { MENU, CATS } from '/menu.js';
+const $ = (s, r) => (r || document).querySelector(s), esc = D.esc, app = $('#app');
+const money = n => '$' + (Number(n) || 0).toFixed(2);
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400); }
+let F = null; try { F = JSON.parse(sessionStorage.getItem('mch_feast') || 'null'); } catch (e) {}
+if (!F) { location.replace('/coupons/'); throw new Error('no ticket'); }
+const CAP = F.picks || 3, DCAP = F.drinks || 1;
+const user = await D.whenUser();
+if (!user) { location.replace('/login?next=/coupons'); throw new Error('no user'); }
+const owner = D.isOwner(user);
+if (F.test && !owner) { location.replace('/coupons/'); throw new Error('not owner'); }
+
+/* still unused? */
+let doc = null;
+if (!F.test) {
+  try { doc = await CP.lookup(F.code); } catch (e) {}
+  if (!doc || CP.problem(doc, user.email)) { sessionStorage.removeItem('mch_feast'); location.replace('/coupons/'); throw new Error('used'); }
+}
+/* Head Chef? */
+let member = false;
+try { member = CP.memberOK(await D.get('members', (user.email || '').toLowerCase())); } catch (e) {}
+let preview = owner && F.test ? 'member' : '';    /* owner test: unlocked, with a switch to see the locked view */
+const unlocked = () => owner && F.test ? preview === 'member' : member;
+
+/* the food lists: the WHOLE menu */
+const OUT = new Set(['tiramisu']);
+const byId = new Map(MENU.map(m => [m.id, m]));
+const steak = Object.assign({}, byId.get('ribeye-dinner') || {}, CP.RECOMMENDED[0], { price: 47.99, cat: 'recommended' });
+const prem = CP.PREMIUM.map(p => Object.assign({}, byId.get(p.id) || {}, p, { price: (byId.get(p.id) || {}).price || (p.id === 'mch-beef-wellington' ? 54.99 : 39.99) }));
+const rec = CP.RECOMMENDED.map(r => typeof r === 'string' ? byId.get(r) : steak).filter(Boolean);
+const isDrink = m => m.cat === 'drinks';
+const okDrink = m => isDrink(m) && !m.alcohol && !/-6$|-2l$/.test(m.id);
+const catMeals = c => MENU.filter(m => m.cat === c && !OUT.has(m.id));
+const picks = new Set(), drinks = new Set();
+const all = new Map(); [steak].concat(prem, MENU).forEach(m => all.set(m.id, m));
+let filter = 'all', stage = 'pick';
+
+const card = (m, kind) => {
+  const on = (kind === 'drink' ? drinks : picks).has(m.id), lk = m.premium && !unlocked();
+  const img = m.id === 'mch-original-steak' ? (byId.get('ribeye-dinner') || {}).img : m.img;
+  return '<div class="it' + (on ? ' on' : '') + '" data-id="' + esc(m.id) + '" data-k="' + kind + '"><div class="im">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.onerror=null;' + (m.fb ? "this.src='" + esc(m.fb) + "'" : "this.remove()") + '">' : '<div class="ph">' + esc(m.name) + '</div>') +
+    (m.premium ? '<span class="tag hc">Head Chef</span>' : m.id === 'mch-original-steak' ? '<span class="tag">MCH Original</span>' : '') + (lk ? '<div class="lock"><div>Head Chef members only<br><a href="/membership/" data-hard>See Head Chef</a></div></div>' : '') +
+    '</div><div class="bd"><h3>' + esc(m.name) + '</h3><p>' + esc(m.desc || '') + '</p><span class="wv">Worth <s>' + money(m.price) + '</s> &middot; <b>FREE</b></span><button class="pick" type="button"' + (lk ? ' disabled' : '') + '>' + (on ? 'Chosen' : 'Choose') + '</button></div></div>';
+};
+const sec = (t, sub, items, kind) => items.length ? '<h2 class="sec">' + esc(t) + '</h2>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '<div class="grid">' + items.map(m => card(m, kind || 'meal')).join('') + '</div>' : '';
+
+function view() {
+  const mealCats = CATS.filter(c => c[0] !== 'all' && c[0] !== 'drinks');
+  const chips = [['all', 'All food'], ['rec', 'Recommended'], ['hc', 'Head Chef']].concat(mealCats.map(c => [c[0], c[1]]), [['drink', 'Free drink']]);
+  let h = '<div class="hero"><h1>Welcome' + (F.name ? ', ' + esc(F.name) : '') + '</h1><p>Choose <b>' + CAP + ' free meals</b> and <b>' + DCAP + ' free drink</b> from the whole menu. You can only pick each dish once. Free delivery is included.</p></div>';
+  if (F.test) h += '<div class="test"><b>OWNER TEST MODE</b><span>This makes a real order marked TEST, and does not use up any ticket.</span><label><input type="checkbox" id="pv"' + (preview === 'member' ? ' checked' : '') + '> Act as a Head Chef member</label></div>';
+  h += '<div class="bar"><span class="cnt' + (picks.size === CAP ? ' full' : '') + '" id="cm">' + picks.size + ' / ' + CAP + ' meals</span><span class="cnt' + (drinks.size === DCAP ? ' full' : '') + '" id="cd">' + drinks.size + ' / ' + DCAP + ' drink</span><button class="go" id="go" type="button"' + (picks.size === CAP && drinks.size >= 0 ? '' : ' disabled') + '>Continue</button></div>';
+  h += '<div class="chips" id="chips">' + chips.map(c => '<button type="button" data-f="' + c[0] + '"' + (filter === c[0] ? ' class="on"' : '') + '>' + esc(c[1]) + '</button>').join('') + '</div>';
+  let body = '';
+  const show = k => filter === 'all' || filter === k;
+  if (show('rec')) body += sec('Recommended', 'Our favorites, including the MCH Original Steak.', rec);
+  if (show('hc')) body += sec('Head Chef exclusives', unlocked() ? 'Your Head Chef membership is active. Enjoy.' : 'You need an active Head Chef subscription to choose these.', prem);
+  mealCats.forEach(c => { if (show(c[0])) body += sec(c[1], '', catMeals(c[0])); });
+  if (show('drink')) body += sec('Free drink', 'Choose any one drink.', MENU.filter(okDrink), 'drink');
+  else if (filter === 'all') body += sec('Free drink', 'Choose any one drink.', MENU.filter(okDrink), 'drink');
+  app.innerHTML = h + body;
+}
+function counts() {
+  $('#cm').textContent = picks.size + ' / ' + CAP + ' meals'; $('#cm').classList.toggle('full', picks.size === CAP);
+  $('#cd').textContent = drinks.size + ' / ' + DCAP + ' drink'; $('#cd').classList.toggle('full', drinks.size === DCAP);
+  $('#go').disabled = picks.size !== CAP;
+}
+app.addEventListener('click', e => {
+  if (stage !== 'pick') return;
+  const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; const y = scrollY; view(); window.scrollTo(0, y); return; }
+  if (e.target.closest('#go')) { ship(); return; }
+  const b = e.target.closest('.pick'); if (!b) return;
+  const it = b.closest('.it'), id = it.dataset.id, kind = it.dataset.k, set = kind === 'drink' ? drinks : picks, cap = kind === 'drink' ? DCAP : CAP, m = all.get(id);
+  if (m.premium && !unlocked()) { toast('Head Chef members only'); return; }
+  if (set.has(id)) set.delete(id);
+  else {
+    if (set.size >= cap) { toast(kind === 'drink' ? 'You already chose your drink. Tap it again to swap.' : 'You already chose ' + CAP + ' meals. Tap one to remove it first.'); return; }
+    set.add(id);
+  }
+  document.querySelectorAll('.it[data-id="' + CSS.escape(id) + '"][data-k="' + kind + '"]').forEach(x => { x.classList.toggle('on', set.has(id)); x.querySelector('.pick').textContent = set.has(id) ? 'Chosen' : 'Choose'; });
+  counts();
+});
+app.addEventListener('change', e => { if (e.target.id === 'pv') { preview = e.target.checked ? 'member' : ''; if (!unlocked()) [...picks].forEach(i => { if ((all.get(i) || {}).premium) picks.delete(i); }); const y = scrollY; view(); window.scrollTo(0, y); } });
+
+function ship() {
+  stage = 'ship'; window.scrollTo(0, 0);
+  const names = [...picks].map(i => all.get(i).name).concat([...drinks].map(i => all.get(i).name + ' (drink)'));
+  const val = k => esc(((JSON.parse(localStorage.getItem('mch_ck_det') || '{}')) || {})[k] || '');
+  app.innerHTML = '<div class="panel"><h2>Where should we bring it?</h2><p class="sub">Your free order. Delivery is free.</p><ol class="sum">' + names.map(n => '<li>' + esc(n) + '</li>').join('') + '</ol>' +
+    '<div class="fld"><label for="oname">Full name</label><input id="oname" maxlength="80" autocomplete="name" value="' + esc(user.displayName || '') + '"></div>' +
+    '<div class="fld"><label for="ophone">Phone number</label><input id="ophone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel"></div>' +
+    '<div class="fld"><label for="oaddr">House address</label><input id="oaddr" maxlength="120" autocomplete="street-address" placeholder="Street and number"></div>' +
+    '<div class="fld"><label for="oapt">Apartment or door code (optional)</label><input id="oapt" maxlength="60"></div>' +
+    '<div class="row2"><div class="fld"><label for="ocity">City</label><input id="ocity" maxlength="60" autocomplete="address-level2"></div><div class="fld"><label for="ozip">ZIP code</label><input id="ozip" maxlength="12" autocomplete="postal-code"></div></div>' +
+    '<div class="fld"><label for="onotes">Notes for the cook (allergies, how you want your steak)</label><textarea id="onotes" rows="3" maxlength="300"></textarea></div>' +
+    '<div class="err" id="err" hidden></div><div class="acts"><button class="btn" id="back" type="button">Back</button><button class="btn fill" id="place" type="button">Place my free order</button></div></div>';
+  $('#back').onclick = () => { stage = 'pick'; view(); };
+  $('#place').onclick = place;
+}
+async function place() {
+  const g = id => $('#' + id).value.trim(), err = $('#err'), b = $('#place');
+  const d = { oname: g('oname'), ophone: g('ophone'), oaddr: g('oaddr'), oapt: g('oapt'), ocity: g('ocity'), ozip: g('ozip'), onotes: g('onotes') };
+  document.querySelectorAll('.fld').forEach(x => x.classList.remove('bad'));
+  const bad = [];
+  if (d.oname.split(/\s+/).filter(Boolean).length < 2) bad.push('oname'); if (d.ophone.replace(/\D/g, '').length < 7) bad.push('ophone'); if (d.oaddr.length < 5) bad.push('oaddr'); if (d.ocity.length < 2) bad.push('ocity'); if (d.ozip.length < 3) bad.push('ozip');
+  if (bad.length) { bad.forEach(k => $('#' + k).closest('.fld').classList.add('bad')); err.hidden = false; err.textContent = 'Please fill in the highlighted boxes (first and last name, phone, address, city, ZIP).'; return; }
+  err.hidden = true; b.disabled = true; b.textContent = 'Placing your order...';
+  const items = [...picks].map(i => all.get(i)).map(m => ({ id: m.id, name: m.name, qty: 1, price: 0, fresh: false, options: ['Free with feast ticket' + (m.premium ? ' (Head Chef)' : '')] }))
+    .concat([...drinks].map(i => all.get(i)).map(m => ({ id: m.id, name: m.name, qty: 1, price: 0, fresh: false, options: ['Free drink'] })));
+  const note = (F.test ? '[TEST ORDER from the owner] ' : '') + '[Feast ticket ' + CP.prettyCode(F.code) + (F.name ? ' for ' + F.name : '') + '] ';
+  const order = { uid: user.uid, email: (user.email || '').toLowerCase(), name: d.oname, phone: d.ophone, address: d.oaddr, apt: d.oapt, city: d.ocity, zip: d.ozip, notes: (note + d.onotes).slice(0, 900), items, subtotal: 0, fee: 0, tip: 0, total: 0, payment: 'free', alcohol: false, coupon: F.code, status: 'new' };
+  try {
+    const id = await D.newId('orders'); await D.put('orders', id, order);
+    if (!F.test) { try { await D.setDoc('coupons', F.code, { uses: (doc.uses || 0) + 1 }, true); } catch (e) {} }
+    try { const nid = await D.newId('notices'); await D.setDoc('notices', nid, { type: 'feast', who: F.name || d.oname, email: order.email, code: F.code, items: items.map(i => i.name), at: Date.now(), test: !!F.test }, false); } catch (e) {}
+    sessionStorage.removeItem('mch_feast'); stage = 'done'; window.scrollTo(0, 0);
+    app.innerHTML = '<div class="panel done"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Your free order is in</h2><p class="sub" style="margin:8px 0 18px">Thank you for being a member of us. The MasterChefHub kitchen has been notified and is starting your food.</p><a class="btn fill" href="/profile" data-hard>View my orders</a> <a class="btn" href="/" data-hard>Back to home</a></div>';
+  } catch (e) {
+    b.disabled = false; b.textContent = 'Place my free order'; err.hidden = false;
+    err.textContent = (e && e.code === 'permission-denied') ? 'Your account cannot place this order right now. Contact support@masterchefhub.com.' : D.explain(e);
+  }
+}
+view();
+</script>
+</body>
+</html>

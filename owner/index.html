@@ -162,9 +162,17 @@ const sk = n => '<div class="sk">' + '<i></i>'.repeat(n || 3) + '</div>';
 /* ---- overview ---- */
 views.overview = async v => {
   const names = [['orders', 'Orders'], ['messages', 'Messages'], ['users', 'Accounts'], ['coupons', 'Coupons'], ['videos', 'Videos'], ['posts', 'Blog posts']];
-  v.innerHTML = '<h1>Welcome back</h1><p class="sub">Only you can see this page (' + esc(user.email) + ').</p><div class="stats">' + names.map(n => '<div><b id="c-' + n[0] + '">-</b><span>' + n[1] + '</span></div>').join('') + '</div>' +
+  v.innerHTML = '<div id="nt"></div><h1>Welcome back</h1><p class="sub">Only you can see this page (' + esc(user.email) + ').</p><div class="stats">' + names.map(n => '<div><b id="c-' + n[0] + '">-</b><span>' + n[1] + '</span></div>').join('') + '</div>' +
     '<div class="card"><h2>Quick links</h2><div class="acts"><button class="btn fill" data-go="orders">Open orders</button><button class="btn" data-go="coupons">Coupons and free food</button><button class="btn" data-go="accounts">Ban, warn, roles</button><button class="btn" data-go="stock">Manage stock</button><button class="btn" data-go="staff">Staff and roles</button><a class="btn" href="/videos">Upload video</a><a class="btn" href="/blog">Write post</a></div></div>';
   v.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+  const ntDraw = async () => {
+    let rows = []; try { rows = await D.list('notices', { max: 30 }); } catch (e) { return; }
+    const box = $('#nt'); if (!box) return;
+    box.innerHTML = rows.length ? '<div class="card"><h2>Notifications (' + rows.length + ')</h2>' + rows.map(n => '<div class="ord" style="margin-bottom:8px;padding:12px" data-n="' + esc(n.id) + '"><header style="margin:0"><div><b>' + (n.test ? 'TEST: ' : '') + esc(n.who || 'Someone') + '</b> redeemed a feast ticket <span class="cd">' + esc(CP.prettyCode(n.code || '')) + '</span><br><small style="color:#6b6b6b">' + esc(when(n.at)) + ' &middot; ' + esc((n.items || []).join(', ')) + '</small></div><div class="acts"><button class="btn sm" data-go="orders">Open orders</button><button class="btn sm" data-dismiss="' + esc(n.id) + '">Dismiss</button></div></header></div>').join('') + '</div>' : '';
+    box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+    box.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = async () => { try { await D.remove('notices', b.dataset.dismiss); ntDraw(); } catch (er) { toast(D.explain(er)); } });
+  };
+  ntDraw();
   names.forEach(async n => { try { $('#c-' + n[0]).textContent = String(await D.count(n[0])); } catch (e) { $('#c-' + n[0]).textContent = '0'; } });
 };
 
@@ -214,6 +222,10 @@ views.coupons = async v => {
   const render = (rows, fresh) => {
     const dishes = MENU.slice().sort((a, b) => a.name.localeCompare(b.name));
     v.innerHTML = '<h1>Coupons and free food</h1><p class="sub">Make a code. Give it to anyone, or lock it to one account by email. Customers type it at checkout.</p>' +
+      '<div class="card"><h2>Feast tickets (printed, redeemed at masterchefhub.com/coupons)</h2><p class="sub">A feast ticket lets one person choose 3 free meals and 1 free drink. Each code works once.</p>' +
+      '<div class="cur"><span class="cd">' + CP.prettyCode(CP.TEST_CODE).replace(/-/g, '') + '</span><span class="tag y">Owner test code</span><a class="btn sm fill" href="/coupons/?code=' + CP.TEST_CODE + '">Test it now</a><small style="color:#6b6b6b">Only you can use it. Unlimited. Makes an order marked TEST.</small></div>' +
+      '<h2 style="margin-top:16px">Tickets</h2><div id="tk"></div>' +
+      '<div class="grid2" style="margin-top:12px"><input type="text" id="tn" maxlength="30" placeholder="Name on the new ticket, for example Addie P."><div class="acts"><button class="btn fill" id="tmake" type="button">Make new ticket</button></div></div><div class="msg" id="tmsg"></div></div>' +
       '<div class="card"><h2>New coupon</h2><div class="grid2">' +
       '<div><label class="sub">What it gives</label><select id="ct">' + CP.TYPES.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('') + '</select></div>' +
       '<div id="cvw"><label class="sub" id="cvl">Percent off (1 to 100)</label><input type="number" id="cv" min="0" step="any" value="10"></div>' +
@@ -231,7 +243,7 @@ views.coupons = async v => {
       }).join('') + '</tbody></table>' : '<div class="empty">No coupons yet.</div>') + '</div>';
     const ct = $('#ct');
     const sync = () => {
-      const t = ct.value; $('#cvw').hidden = t === 'ship' || t === 'free'; $('#cdw').hidden = t !== 'dish';
+      const t = ct.value; $('#cvw').hidden = t === 'ship' || t === 'free' || t === 'feast'; $('#cdw').hidden = t !== 'dish';
       $('#cvl').textContent = t === 'percent' ? 'Percent off (1 to 100)' : t === 'amount' ? 'Dollars off' : 'Highest price covered, in dollars (any-dish only, empty = no limit)';
       if (t === 'dish' && $('#cv').value === '10') $('#cv').value = '';
     };
@@ -248,12 +260,23 @@ views.coupons = async v => {
       const t = ct.value, val = Number($('#cv').value) || 0, m = $('#cmsg');
       if ((t === 'percent' && (val < 1 || val > 100)) || (t === 'amount' && val <= 0)) { m.className = 'msg bad'; m.textContent = 'Check the number.'; return; }
       const em = $('#ce').value.trim().toLowerCase(); if (em && !/^\S+@\S+\.\S+$/.test(em)) { m.className = 'msg bad'; m.textContent = 'That email does not look right.'; return; }
-      const d = { type: t, value: (t === 'ship' || t === 'free') ? 0 : val, itemId: t === 'dish' ? $('#cd').value : '', email: em, maxUses: Math.max(1, Math.floor(Number($('#cm').value) || 1)), expires: $('#cx').value ? new Date($('#cx').value + 'T23:59:59').getTime() : 0, note: $('#cn').value.trim() };
+      const d = { type: t, value: (t === 'ship' || t === 'free' || t === 'feast') ? 0 : val, picks: 3, drinks: 1, itemId: t === 'dish' ? $('#cd').value : '', email: em, maxUses: Math.max(1, Math.floor(Number($('#cm').value) || 1)), expires: $('#cx').value ? new Date($('#cx').value + 'T23:59:59').getTime() : 0, note: $('#cn').value.trim() };
       try { const code = await make(d, $('#cc').value); toast('Created ' + code); cur = ''; show('coupons'); } catch (e) { m.className = 'msg bad'; m.textContent = D.explain(e); }
     };
     $('#cfree').onclick = async () => {
       const em = $('#ce').value.trim().toLowerCase(), m = $('#cmsg'); if (!/^\S+@\S+\.\S+$/.test(em)) { m.className = 'msg bad'; m.textContent = 'Type the account email first.'; return; }
       try { const code = await make({ type: 'free', value: 0, itemId: '', email: em, maxUses: 1, expires: 0, note: 'Free order gift' }, ''); toast('Created ' + code); cur = ''; show('coupons'); } catch (e) { m.className = 'msg bad'; m.textContent = D.explain(e); }
+    };
+    /* tickets: printed seeds (switch on with one tap) and made ones */
+    const feasts = rows.filter(c => c.type === 'feast');
+    const seeds = CP.SEED_TICKETS.filter(t => !rows.some(r => r.id === t.code));
+    const tk = $('#tk');
+    const tkRow = (code, name, st) => '<div class="ord" style="margin-bottom:8px;padding:12px"><header style="margin:0"><div><b>' + esc(name || 'Ticket') + '</b> <span class="cd">' + esc(CP.prettyCode(code)) + '</span> ' + st + '</div><div class="acts"><a class="btn sm" target="_blank" href="/coupons/ticket/?n=' + encodeURIComponent(name || '') + '&c=' + code + '">View and print</a>' + (st.includes('Not active') ? '<button class="btn sm fill" data-act="' + code + '" data-nm="' + esc(name || '') + '">Activate</button>' : '') + '</div></header></div>';
+    tk.innerHTML = seeds.map(t => tkRow(t.code, t.name, '<span class="tag r">Not active</span>')).join('') + feasts.map(c => tkRow(c.id, c.name, (c.active === false || (c.maxUses && (c.uses || 0) >= c.maxUses)) ? '<span class="tag">' + ((c.uses || 0) >= (c.maxUses || 1) ? 'Redeemed' : 'Off') + '</span>' : '<span class="tag g">Live</span>')).join('') || '<div class="empty" style="padding:10px 0">No tickets yet.</div>';
+    tk.onclick = async e => { const b = e.target.closest('[data-act]'); if (!b) return; b.disabled = true; try { await D.setDoc('coupons', b.dataset.act, CP.feastDoc(b.dataset.nm), false); try { sessionStorage.removeItem('mch_ow_coupons'); } catch (x) {} toast('Ticket is live'); cur = ''; show('coupons'); } catch (er) { b.disabled = false; toast(D.explain(er)); } };
+    $('#tmake').onclick = async () => {
+      const nm = $('#tn').value.trim(), m = $('#tmsg'); if (nm.length < 2) { m.className = 'msg bad'; m.textContent = 'Type the name for the ticket.'; return; }
+      try { const code = CP.strongCode(); await D.setDoc('coupons', code, CP.feastDoc(nm), false); try { sessionStorage.removeItem('mch_ow_coupons'); } catch (x) {} window.open('/coupons/ticket/?n=' + encodeURIComponent(nm) + '&c=' + code, '_blank'); toast('Ticket made'); cur = ''; show('coupons'); } catch (er) { m.className = 'msg bad'; m.textContent = D.explain(er); }
     };
     let armed = null;
     v.querySelector('tbody') && (v.querySelector('tbody').onclick = async e => {
@@ -337,7 +360,7 @@ views.staff = async v => {
 /* ---- accounts ---- */
 views.accounts = async v => {
   const render = (data, fresh) => {
-    const users = data.users, staff = data.staff, flags = data.flags, roles = data.roles;
+    const users = data.users, staff = data.staff, flags = data.flags, roles = data.roles, members = data.members || [];
     users.sort((a, b) => (b.joined || 0) - (a.joined || 0));
     const fl = e => flags.find(x => x.id === String(e || '').toLowerCase()) || null;
     const rl = e => staff.find(x => x.id === String(e || '').toLowerCase()) || null;
@@ -348,11 +371,12 @@ views.accounts = async v => {
     let open = '';
     const row = u => {
       const em = String(u.email || '').toLowerCase(), f = fl(em), r = rl(em), w = f && f.warnings ? f.warnings.length : 0;
-      let h = '<tr data-e="' + esc(em) + '"><td><b>' + esc(u.name || '-') + '</b><br><small style="color:#6b6b6b">' + esc(u.email || '') + '</small></td><td>' + (f && f.banned ? '<span class="tag r">Banned</span> ' : '') + (w ? '<span class="tag y">' + w + ' warning' + (w > 1 ? 's' : '') + '</span> ' : '') + (u.verified ? '<span class="tag g">Verified</span>' : '<span class="tag">Unverified</span>') + '</td><td>' + (r ? '<span class="tag k">' + esc(r.roleName || '') + '</span>' : '<small style="color:#6b6b6b">Customer</small>') + '</td><td><button class="btn sm" data-m="1">' + (open === em ? 'Close' : 'Manage') + '</button></td></tr>';
+      let h = '<tr data-e="' + esc(em) + '"><td><b>' + esc(u.name || '-') + '</b><br><small style="color:#6b6b6b">' + esc(u.email || '') + '</small></td><td>' + (f && f.banned ? '<span class="tag r">Banned</span> ' : '') + (w ? '<span class="tag y">' + w + ' warning' + (w > 1 ? 's' : '') + '</span> ' : '') + (u.verified ? '<span class="tag g">Verified</span>' : '<span class="tag">Unverified</span>') + '</td><td>' + (r ? '<span class="tag k">' + esc(r.roleName || '') + '</span>' : '<small style="color:#6b6b6b">Customer</small>') + ((members.find(m => m.id === em) || {}).plan ? ' <span class="tag y">' + esc(members.find(m => m.id === em).plan) + '</span>' : '') + '</td><td><button class="btn sm" data-m="1">' + (open === em ? 'Close' : 'Manage') + '</button></td></tr>';
       if (open === em) {
         h += '<tr><td colspan="4" style="padding:0"><div class="mng" data-e="' + esc(em) + '">' +
           '<h3>Role</h3><div class="row"><select class="rsel"><option value="">Customer (no role)</option>' + roles.map(x => '<option value="' + esc(x.id) + '"' + (r && r.role === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select><button class="btn" data-a="role" type="button">Save role</button></div>' +
           (roles.length ? '' : '<small style="color:#6b6b6b">No roles yet. Make some in Staff and roles (Delivery driver is one click).</small>') +
+          '<h3>Membership (unlocks Head Chef food)</h3><div class="row"><select class="msel">' + [['', 'No membership'], ['sous-chef', 'Sous Chef'], ['head-chef', 'Head Chef'], ['executive-chef', 'Executive Chef']].map(x => '<option value="' + x[0] + '"' + ((members.find(m => m.id === em) || {}).plan === x[0] || (!members.find(m => m.id === em) && !x[0]) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select><button class="btn" data-a="member" type="button">Save membership (31 days)</button></div>' +
           '<h3>Warn</h3><div class="row"><input type="text" class="wmsg" maxlength="200" placeholder="Warning message they will see"><button class="btn" data-a="warn" type="button">Send warning</button></div>' +
           (w ? '<small style="color:#6b6b6b">' + f.warnings.map(x => esc(x.msg) + ' (' + esc(when(x.t)) + ')').join('<br>') + '</small><div class="row" style="margin-top:6px"><button class="btn sm" data-a="clearw" type="button">Clear warnings</button></div>' : '') +
           '<h3>Ban</h3><div class="row"><input type="text" class="bmsg" maxlength="160" placeholder="Reason (they will see it)" value="' + esc(f && f.reason || '') + '">' + (f && f.banned ? '<button class="btn" data-a="unban" type="button">Remove ban</button>' : '<button class="btn red" data-a="ban" type="button">Ban account</button>') + '</div>' +
@@ -367,7 +391,7 @@ views.accounts = async v => {
       $('#ab').innerHTML = rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="empty">No accounts match.</td></tr>';
     };
     draw(); $('#aq').oninput = draw; $('#af').onchange = draw;
-    const refresh = async () => { try { sessionStorage.removeItem('mch_ow_accounts'); } catch (x) {} const d = await load(); data.flags = d.flags; data.staff = d.staff; flags.splice(0, flags.length, ...d.flags); staff.splice(0, staff.length, ...d.staff); draw(); };
+    const refresh = async () => { try { sessionStorage.removeItem('mch_ow_accounts'); } catch (x) {} const d = await load(); flags.splice(0, flags.length, ...d.flags); staff.splice(0, staff.length, ...d.staff); members.splice(0, members.length, ...d.members); draw(); };
     $('#ab').onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.m) { const em = b.closest('tr').dataset.e; open = open === em ? '' : em; draw(); return; }
@@ -378,6 +402,10 @@ views.accounts = async v => {
           const id = box.querySelector('.rsel').value;
           if (!id) await D.remove('staff', em); else { const r = roles.find(x => x.id === id); await D.setDoc('staff', em, { email: em, role: r.id, roleName: r.name, perms: r.perms || [], updated: Date.now() }, false); }
           toast(id ? 'Role saved' : 'Role removed');
+        } else if (a === 'member') {
+          const pl = box.querySelector('.msel').value;
+          if (!pl) await D.remove('members', em); else await D.setDoc('members', em, { email: em, plan: pl, until: Date.now() + 31 * 864e5, updated: Date.now() }, false);
+          toast(pl ? 'Membership saved' : 'Membership removed');
         } else if (a === 'warn') {
           const msg = box.querySelector('.wmsg').value.trim(); if (!msg) { toast('Type the warning first'); b.disabled = false; return; }
           const ws = (f.warnings || []).concat([{ msg, t: Date.now() }]);
@@ -400,8 +428,8 @@ views.accounts = async v => {
     };
   };
   const load = async () => {
-    const [users, staff, flags, roles] = await Promise.all([D.listAll('users', 1000), D.listAll('staff', 300).catch(() => []), D.listAll('flags', 500).catch(() => []), D.listAll('roles', 100).catch(() => [])]);
-    return { users, staff, flags, roles };
+    const [users, staff, flags, roles, members] = await Promise.all([D.listAll('users', 1000), D.listAll('staff', 300).catch(() => []), D.listAll('flags', 500).catch(() => []), D.listAll('roles', 100).catch(() => []), D.listAll('members', 500).catch(() => [])]);
+    return { users, staff, flags, roles, members };
   };
   await swr('accounts', load, render, v);
 };
@@ -421,6 +449,20 @@ views.messages = async v => {
   };
   await swr('messages', () => D.list('messages', { max: 100 }), render, v);
 };
+
+/* new notifications: a toast and a red number on the Overview tab */
+let seenN = null;
+async function pollN() {
+  try {
+    const rows = await D.list('notices', { max: 30 });
+    const b = document.querySelector('#tabs [data-t=overview]');
+    if (b) b.innerHTML = 'Overview' + (rows.length ? ' <span class="tag r" style="margin-left:6px">' + rows.length + '</span>' : '');
+    if (seenN !== null && rows.length > seenN) toast('New coupon redeemed: ' + esc((rows[0] && rows[0].who) || ''));
+    seenN = rows.length;
+  } catch (e) {}
+}
+setInterval(() => { if (document.getElementById('tabs') && !document.hidden) pollN(); }, 40000);
+setTimeout(pollN, 1500);
 
 /* go */
 if (Date.now() - lastOk() > WEEK || !user.emailVerified) gate(); else start();

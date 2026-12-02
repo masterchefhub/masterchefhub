@@ -32,12 +32,22 @@ service cloud.firestore {
       allow write: if isOwner();
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
-        && request.resource.data.uses == resource.data.uses + 1;
+        && request.resource.data.uses == resource.data.uses + 1
+        && (resource.data.maxUses == 0 || request.resource.data.uses <= resource.data.maxUses);
     }
     /* warnings and bans: the owner writes, the person can read their own */
     match /flags/{email} {
       allow read: if request.auth != null && (request.auth.token.email.lower() == email || isOwner());
       allow write: if isOwner();
+    }
+    /* memberships (set by the owner) and owner notifications (anyone signed in can add one) */
+    match /members/{email} {
+      allow read: if request.auth != null && (request.auth.token.email.lower() == email || isOwner());
+      allow write: if isOwner();
+    }
+    match /notices/{id} {
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['type','who','email','code','items','at','test']);
+      allow read, delete: if isOwner();
     }
     match /{coll}/{id} {
       allow read: if coll in ['videos','recipes','foods','posts'];

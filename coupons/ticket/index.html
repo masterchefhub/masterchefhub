@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feast ticket | MasterChefHub</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@page{size:11in 8.5in;margin:.4in}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#d9d9d6;font-family:Inter,'Helvetica Neue',Arial,sans-serif;color:#0a0a0a;-webkit-font-smoothing:antialiased}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px 10px}
+.fit{width:100%;display:flex;justify-content:center;overflow:hidden}
+.t{width:1200px;height:780px;background:#fff;border:6px solid #0a0a0a;display:grid;grid-template-columns:290px 1fr;position:relative;transform-origin:top center;flex:none}
+.stub{background:#0a0a0a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;border-right:4px dashed #fff;outline:6px solid #0a0a0a;outline-offset:-14px}
+.stub img{width:128px;height:128px;background:#fff;padding:12px}
+.stub b{font-size:36px;letter-spacing:.3em;margin-right:-.3em;font-weight:800}
+.stub span{font-size:15px;letter-spacing:.28em;font-weight:700;text-transform:uppercase;color:#d0d0d0;line-height:1.7}
+.stub .big{font-size:64px;font-weight:800;letter-spacing:-.02em;line-height:.95;color:#fff;text-transform:uppercase}
+.main{display:flex;flex-direction:column;padding:30px 44px 74px}
+.brand{display:flex;justify-content:space-between;align-items:center;font-weight:800;letter-spacing:.26em;font-size:19px;text-transform:uppercase;border-bottom:4px solid #0a0a0a;padding-bottom:14px}
+.brand small{letter-spacing:.2em;font-size:13px;color:#555}
+.earn{font-size:19px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-top:20px;color:#444}
+.name{font-size:100px;font-weight:800;letter-spacing:-.035em;line-height:1;margin:4px 0 8px;text-transform:uppercase;white-space:nowrap}
+.head{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:54px;line-height:1.05;margin-bottom:14px}
+.desc{font-size:23px;line-height:1.5;color:#222;max-width:790px}
+.desc b{font-weight:800}
+.go{font-size:21px;font-weight:700;margin-top:12px}
+.code{margin-top:20px;border:5px solid #0a0a0a;display:flex;align-items:stretch}
+.code i{font-style:normal;background:#0a0a0a;color:#fff;font-weight:800;letter-spacing:.2em;font-size:15px;text-transform:uppercase;display:grid;place-items:center;padding:0 20px;writing-mode:horizontal-tb}
+.code strong{font-family:'DejaVu Sans Mono',ui-monospace,Menlo,monospace;font-size:44px;letter-spacing:.04em;font-weight:700;padding:8px 10px;flex:1;text-align:center;white-space:nowrap}
+.rules{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:18px;font-size:17px;font-weight:700;letter-spacing:.01em;line-height:1.35}
+.rules div{border-left:5px solid #0a0a0a;padding-left:10px}
+.thanks{margin-top:auto;font-size:21px;font-weight:800;letter-spacing:.03em;text-align:center;padding-top:14px}
+.foot{position:absolute;left:0;right:0;bottom:0;background:#0a0a0a;color:#fff;text-align:center;font-weight:800;font-size:27px;letter-spacing:.12em;padding:14px 0;grid-column:1/-1;height:62px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tools button,.tools a{border:2px solid #0a0a0a;background:#0a0a0a;color:#fff;padding:12px 22px;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;font-family:inherit}
+.tools a{background:#fff;color:#0a0a0a}
+body.clean .tools{display:none}body.clean .wrap{padding:0}body.clean html,body.clean{background:#fff}
+@media print{html,body{background:#fff}.tools{display:none}.wrap{padding:0}.fit{overflow:visible}.t{transform:none!important;width:10.2in;height:6.4in}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="fit" id="fit"><div class="t" id="t">
+  <div class="stub"><img src="/favicon.svg" alt=""><b>MCH</b><span>Master Chef Hub</span><div class="big">Free<br>Feast</div><span>Admit one<br>Member ticket</span></div>
+  <div class="main">
+    <div class="brand"><span>MasterChefHub &ndash; MCH</span><small>Home food delivery &middot; Long Island, NY</small></div>
+    <div class="earn">Presented to</div>
+    <div class="name" id="n">Your name</div>
+    <div class="head">You have earned a free feast!</div>
+    <div class="desc">Choose <b>3 free meals</b> and <b>1 free drink</b> from the MasterChefHub menu. Pick our <b>MCH Original Steak</b>, cookies, pancakes, a piece of any cake, cinnamon rolls and much more. Head Chef members can also choose <b>Tiramisu</b> and premium dishes. Go to <b>masterchefhub.com/coupons</b> and redeem your code.</div>
+    <div class="code"><i>Your code</i><strong id="c">MCH-XXXX-XXXX-XXXX</strong></div>
+    <div class="rules"><div>This code can be redeemed <u>one time only</u>.</div><div>You must be logged in, or create a free MCH account, to redeem it.</div><div>Each dish can be chosen once. Delivery is free.</div></div>
+    <div class="thanks">Thank you for being a member of us. MasterChefHub.</div>
+  </div>
+  <div class="foot">masterchefhub.com/coupons</div>
+</div></div>
+<div class="tools"><button type="button" onclick="print()">Print ticket</button><a href="/owner/#coupons">Back to owner page</a></div>
+</div>
+<script type="module">
+import * as CP from '/couponlib.js';
+const q = new URLSearchParams(location.search), $ = s => document.querySelector(s);
+$('#n').textContent = (q.get('n') || 'Your name').slice(0, 30);
+$('#c').textContent = CP.prettyCode(q.get('c') || 'MCH0000000000000');
+if (q.get('clean')) document.body.classList.add('clean');
+/* shrink to fit small screens */
+const fit = () => { const t = $('#t'), w = $('#fit').clientWidth, k = Math.min(1, (w - 8) / 1212); t.style.transform = 'scale(' + k + ')'; $('#fit').style.height = (792 * k) + 'px'; $('#fit').style.alignItems = 'flex-start'; t.style.marginRight = (-(1212 * (1 - k))) + 'px'; };
+if (!q.get('clean')) { fit(); addEventListener('resize', fit); }
+</script>
+</body>
+</html>
