@@ -297,26 +297,27 @@ import * as CP from '/couponlib.js';
 const $ = s => document.querySelector(s), m = $('#cpm');
 const say = (t, k) => { m.textContent = t; m.className = 'cpmsg ' + (k || ''); };
 const q = new URLSearchParams(location.search).get('code'); if (q) $('#cpc').value = CP.prettyCode(q);
+const cached = () => { try { return JSON.parse(localStorage.getItem('mch_user') || 'null'); } catch (e) { return null; } };
+const why = er => er && er.code === 'permission-denied' ? 'The coupon system is not switched on yet. Owner: publish the new firestore.rules in Firebase.' : er && er.code === 'mch/timeout' ? 'The connection is slow. Tap Redeem again.' : 'Could not check the code. Tap Redeem again.';
 $('#cpf').addEventListener('submit', async e => {
   e.preventDefault();
   const code = CP.clean($('#cpc').value), b = $('#cpb'); $('#cpl').hidden = true;
   if (code.length < 6) { say('Type the code from your ticket.', 'bad'); return; }
-  b.disabled = true; say('Checking your code...');
+  const me = cached();                                   /* login status is known instantly */
+  if (!me || !me.email) { say('Please log in first. You need a free MCH account to redeem a code.', 'bad'); $('#cpl').hidden = false; return; }
+  b.disabled = true; say('Checking...');
   try {
-    const user = await D.whenUser();
-    if (!user) { say('Please log in first. You need an MCH account to redeem a code.', 'bad'); $('#cpl').hidden = false; b.disabled = false; return; }
     let c = null, test = false;
-    if (code === CP.TEST_CODE) { if (!D.isOwner(user)) { say('That code is not valid.', 'bad'); b.disabled = false; return; } c = CP.feastDoc('Owner test', { maxUses: 0 }); test = true; }
+    if (code === CP.TEST_CODE) { if (!me.owner) { say('That code is not valid.', 'bad'); b.disabled = false; return; } c = CP.feastDoc('Owner test', { maxUses: 0 }); test = true; }
     else c = await CP.lookup(code);
     if (!c) { say('That code is not valid. Check it and try again.', 'bad'); b.disabled = false; return; }
-    const pr = CP.problem(c, user.email);
+    const pr = CP.problem(c, me.email);
     if (pr) { say(pr, 'bad'); b.disabled = false; return; }
     if (c.type !== 'feast') { say('That is a checkout coupon. Type it in at checkout, in your cart.', 'bad'); b.disabled = false; return; }
     sessionStorage.setItem('mch_feast', JSON.stringify({ code, name: c.name || '', picks: c.picks || 3, drinks: c.drinks || 1, test, uses: c.uses || 0, t: Date.now() }));
     say('Code accepted.', 'good');
-    try { if (window.MCHLoader && MCHLoader.mini) MCHLoader.mini(); } catch (x) {}
-    setTimeout(() => { location.href = '/coupons/choose/'; }, 900);
-  } catch (er) { say(D.explain(er), 'bad'); b.disabled = false; }
+    location.href = '/coupons/choose/';
+  } catch (er) { say(why(er), 'bad'); b.disabled = false; }
 });
 </script>
 </body>

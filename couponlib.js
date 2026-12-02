@@ -7,7 +7,26 @@ import * as D from '/data.js';
 export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['dish', 'Free dish'], ['ship', 'Free delivery'], ['free', 'Whole order free'], ['feast', 'Free feast (choose 3 meals and a drink)']];
 export const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 export function makeCode(prefix) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return clean((prefix || 'MCH') + s); }
-export async function lookup(code) { const c = clean(code); if (!c) return null; const d = await D.get('coupons', c); return d; }
+/* One plain web request to the database (no Firebase start-up), so a code checks in well under a second. */
+const REST = 'https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/coupons/';
+const val = v => v == null ? undefined : ('stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : undefined);
+export async function lookup(code) {
+  const c = clean(code); if (!c) return null;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch(REST + encodeURIComponent(c), { signal: ctl.signal });
+    if (r.status === 404) return null;
+    if (r.status === 403 || r.status === 401) { const e = new Error('rules'); e.code = 'permission-denied'; throw e; }
+    if (!r.ok) throw new Error('bad status ' + r.status);
+    const f = (await r.json()).fields || {}, d = { id: c };
+    Object.keys(f).forEach(k => { d[k] = val(f[k]); });
+    return d;
+  } catch (e) {
+    if (e && e.name === 'AbortError') { const x = new Error('timeout'); x.code = 'mch/timeout'; throw x; }
+    if (e && e.code) throw e;
+    return D.get('coupons', c);       /* no connection to the REST address: try the normal way */
+  } finally { clearTimeout(t); }
+}
 /* why a coupon can not be used (or '') */
 export function problem(c, email) {
   if (!c || c.active === false) return 'That code is not valid.';

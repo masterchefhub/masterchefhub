@@ -82,20 +82,17 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('o
 let F = null; try { F = JSON.parse(sessionStorage.getItem('mch_feast') || 'null'); } catch (e) {}
 if (!F) { location.replace('/coupons/'); throw new Error('no ticket'); }
 const CAP = F.picks || 3, DCAP = F.drinks || 1;
-const user = await D.whenUser();
-if (!user) { location.replace('/login?next=/coupons'); throw new Error('no user'); }
-const owner = D.isOwner(user);
+/* show the menu right away from the saved login, then double-check everything in the background */
+let me = null; try { me = JSON.parse(localStorage.getItem('mch_user') || 'null'); } catch (e) {}
+if (!me || !me.email) { location.replace('/login?next=/coupons'); throw new Error('no user'); }
+const user = { uid: me.uid, email: me.email, displayName: me.name || '' };
+const owner = !!me.owner;
 if (F.test && !owner) { location.replace('/coupons/'); throw new Error('not owner'); }
-
-/* still unused? */
-let doc = null;
-if (!F.test) {
-  try { doc = await CP.lookup(F.code); } catch (e) {}
-  if (!doc || CP.problem(doc, user.email)) { sessionStorage.removeItem('mch_feast'); location.replace('/coupons/'); throw new Error('used'); }
-}
-/* Head Chef? */
+let doc = { uses: F.uses || 0 };
 let member = false;
-try { member = CP.memberOK(await D.get('members', (user.email || '').toLowerCase())); } catch (e) {}
+const bye = () => { try { sessionStorage.removeItem('mch_feast'); } catch (x) {} location.replace('/coupons/'); };
+if (!F.test) CP.lookup(F.code).then(d => { if (!d || CP.problem(d, user.email)) bye(); else doc = d; }).catch(() => {});
+D.get('members', (user.email || '').toLowerCase()).then(m => { if (CP.memberOK(m)) { member = true; if (typeof view === 'function' && stage === 'pick') { const y = scrollY; view(); window.scrollTo(0, y); } } }).catch(() => {});
 let preview = owner && F.test ? 'member' : '';    /* owner test: unlocked, with a switch to see the locked view */
 const unlocked = () => owner && F.test ? preview === 'member' : member;
 
@@ -182,6 +179,9 @@ async function place() {
   if (d.oname.split(/\s+/).filter(Boolean).length < 2) bad.push('oname'); if (d.ophone.replace(/\D/g, '').length < 7) bad.push('ophone'); if (d.oaddr.length < 5) bad.push('oaddr'); if (d.ocity.length < 2) bad.push('ocity'); if (d.ozip.length < 3) bad.push('ozip');
   if (bad.length) { bad.forEach(k => $('#' + k).closest('.fld').classList.add('bad')); err.hidden = false; err.textContent = 'Please fill in the highlighted boxes (first and last name, phone, address, city, ZIP).'; return; }
   err.hidden = true; b.disabled = true; b.textContent = 'Placing your order...';
+  const real = await D.whenUser();
+  if (!real) { b.disabled = false; b.textContent = 'Place my free order'; err.hidden = false; err.textContent = 'Please log in again, then come back to /coupons.'; return; }
+  user.uid = real.uid;
   const items = [...picks].map(i => all.get(i)).map(m => ({ id: m.id, name: m.name, qty: 1, price: 0, fresh: false, options: ['Free with feast ticket' + (m.premium ? ' (Head Chef)' : '')] }))
     .concat([...drinks].map(i => all.get(i)).map(m => ({ id: m.id, name: m.name, qty: 1, price: 0, fresh: false, options: ['Free drink'] })));
   const note = (F.test ? '[TEST ORDER from the owner] ' : '') + '[Feast ticket ' + CP.prettyCode(F.code) + (F.name ? ' for ' + F.name : '') + '] ';

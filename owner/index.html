@@ -464,6 +464,10 @@ async function pollN() {
 }
 setInterval(() => { if (document.getElementById('tabs') && !document.hidden) pollN(); }, 40000);
 setTimeout(pollN, 1500);
+/* printed tickets switch on by themselves the first time the owner opens this page */
+setTimeout(async () => {
+  try { for (const t of CP.SEED_TICKETS) { const e = await CP.lookup(t.code).catch(() => undefined); if (e === null) { await D.setDoc('coupons', t.code, CP.feastDoc(t.name), false); try { sessionStorage.removeItem('mch_ow_coupons'); } catch (x) {} toast('Ticket for ' + t.name + ' is now live'); } } } catch (e) {}
+}, 2500);
 
 /* go */
 if (Date.now() - lastOk() > WEEK || !user.emailVerified) gate(); else start();
