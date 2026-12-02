@@ -1,8 +1,8 @@
 /* MasterChefHub: the cart (shared by the Food and Cart pages).
  * A cart line = { k, id, q, fresh, sel: { groupId: [choice names] }, note } */
-import { MENU, freshExtra } from '/menu.js';
+import { MENU, freshExtra, priceFor } from '/menu.js';
 export const KEY = 'mch_cart2';
-export const items = new Map(MENU.map(m => [m.id, Object.assign({}, m, { c: Math.round(m.price * 100) })]));
+export const items = new Map(MENU.map(m => [m.id, Object.assign({}, m, { c: Math.round(priceFor(m) * 100) })]));
 export const money = c => '$' + (c / 100).toFixed(2);
 const cents = d => Math.round(d * 100);
 

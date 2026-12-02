@@ -466,7 +466,7 @@ async function pay() {
   {
     lbl.textContent = 'Opening secure checkout...'; if (window.MCHPay) MCHPay.show('Loading secure payment', 'Getting your order ready. Please do not close this page.');
     try {
-      const r = await withTimeout(fetch(CHECKOUT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: pendingId, email: (user.email || '').toLowerCase(), coupon: code, items: lines.map(l => ({ id: l.id, name: C.items.get(l.id).name + (C.describe(l).length ? ' (' + C.describe(l).join(' | ') + ')' : ''), qty: l.q, unit: C.unit(l) })) }) }), 9000);
+      const r = await withTimeout(fetch(CHECKOUT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: await (async () => { try { const u = await D.whenUser(); return u && u.getIdToken ? await u.getIdToken() : ''; } catch (e) { return ''; } })(), orderId: pendingId, email: (user.email || '').toLowerCase(), coupon: code, items: lines.map(l => ({ id: l.id, name: C.items.get(l.id).name + (C.describe(l).length ? ' (' + C.describe(l).join(' | ') + ')' : ''), qty: l.q, unit: C.unit(l) })) }) }), 9000);
       const j = await r.json();
       if (!r.ok || !j.clientSecret) throw new Error(j.error || 'Checkout failed');
       try { sessionStorage.removeItem('mch_ck'); } catch (x) {}

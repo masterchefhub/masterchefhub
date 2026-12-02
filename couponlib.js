@@ -68,13 +68,9 @@ export function strongCode() {
 export const SEED_TICKETS = [{ code: 'MCHNQ9X2FE4AGJW', name: 'Addie P.' }];
 export const feastDoc = (name, extra) => Object.assign({ type: 'feast', name: name || '', value: 0, itemId: '', email: '', picks: 3, drinks: 1, maxUses: 1, uses: 0, expires: 0, active: true, note: 'Feast ticket for ' + (name || ''), createdAt: Date.now() }, extra || {});
 /* head chef extras and the recommended list (the rest of the choices come from the whole menu) */
-export const PREMIUM = [
-  { id: 'tiramisu', premium: true },
-  { id: 'mch-beef-wellington', name: 'Beef Wellington', desc: 'Tender beef fillet wrapped in mushroom and golden pastry. Head Chef members only.', premium: true },
-  { id: 'mch-lobster-mac', name: 'Lobster mac and cheese', desc: 'Creamy baked macaroni with butter-poached lobster and a crisp crumb. Head Chef members only.', premium: true }
-];
+/* the three exclusives a Head Chef feast ticket can choose (they live in the menu, in the Member exclusives group) */
+export const PREMIUM = [{ id: 'tiramisu', premium: true }, { id: 'mch-beef-wellington', premium: true }, { id: 'mch-lobster-mac', premium: true }];
 export const RECOMMENDED = [
-  { id: 'mch-original-steak', name: 'MCH Original Steak', desc: 'Our signature steak. Cooked how you like it, finished with garlic butter. Made by the MCH professional.', like: 'ribeye-dinner' },
-  'cookies', 'pancakes', 'cinnamon-roll', 'choc-cake', 'vanilla-cake', 'cheesecake'
+  'mch-original-steak', 'cookies', 'pancakes', 'cinnamon-roll', 'choc-cake', 'vanilla-cake', 'cheesecake'
 ];
 export const memberOK = m => !!m && /^(head|executive)/.test(String(m.plan || '')) && (!m.until || Date.now() < m.until);

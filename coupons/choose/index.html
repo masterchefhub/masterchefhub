@@ -97,21 +97,19 @@ let preview = owner && F.test ? 'member' : '';    /* owner test: unlocked, with 
 const unlocked = () => owner && F.test ? preview === 'member' : member;
 
 /* the food lists: the WHOLE menu */
-const OUT = new Set(['tiramisu']);
 const byId = new Map(MENU.map(m => [m.id, m]));
-const steak = Object.assign({}, byId.get('ribeye-dinner') || {}, CP.RECOMMENDED[0], { price: 47.99, cat: 'recommended' });
-const prem = CP.PREMIUM.map(p => Object.assign({}, byId.get(p.id) || {}, p, { price: (byId.get(p.id) || {}).price || (p.id === 'mch-beef-wellington' ? 54.99 : 39.99) }));
-const rec = CP.RECOMMENDED.map(r => typeof r === 'string' ? byId.get(r) : steak).filter(Boolean);
+const prem = CP.PREMIUM.map(p => Object.assign({}, byId.get(p.id), { premium: true })).filter(p => p.id);
+const rec = CP.RECOMMENDED.map(r => byId.get(r)).filter(Boolean);
 const isDrink = m => m.cat === 'drinks';
 const okDrink = m => isDrink(m) && !m.alcohol && !/-6$|-2l$/.test(m.id);
-const catMeals = c => MENU.filter(m => m.cat === c && !OUT.has(m.id));
+const catMeals = c => MENU.filter(m => m.cat === c);
 const picks = new Set(), drinks = new Set();
-const all = new Map(); [steak].concat(prem, MENU).forEach(m => all.set(m.id, m));
+const all = new Map(); MENU.concat(prem).forEach(m => all.set(m.id, m));
 let filter = 'all', stage = 'pick';
 
 const card = (m, kind) => {
   const on = (kind === 'drink' ? drinks : picks).has(m.id), lk = m.premium && !unlocked();
-  const img = m.id === 'mch-original-steak' ? (byId.get('ribeye-dinner') || {}).img : m.img;
+  const img = m.img;
   return '<div class="it' + (on ? ' on' : '') + '" data-id="' + esc(m.id) + '" data-k="' + kind + '"><div class="im">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.onerror=null;' + (m.fb ? "this.src='" + esc(m.fb) + "'" : "this.remove()") + '">' : '<div class="ph">' + esc(m.name) + '</div>') +
     (m.premium ? '<span class="tag hc">Head Chef</span>' : m.id === 'mch-original-steak' ? '<span class="tag">MCH Original</span>' : '') + (lk ? '<div class="lock"><div>Head Chef members only<br><a href="/membership/" data-hard>See Head Chef</a></div></div>' : '') +
     '</div><div class="bd"><h3>' + esc(m.name) + '</h3><p>' + esc(m.desc || '') + '</p><span class="wv">Worth <s>' + money(m.price) + '</s> &middot; <b>FREE</b></span><button class="pick" type="button"' + (lk ? ' disabled' : '') + '>' + (on ? 'Chosen' : 'Choose') + '</button></div></div>';
@@ -119,7 +117,7 @@ const card = (m, kind) => {
 const sec = (t, sub, items, kind) => items.length ? '<h2 class="sec">' + esc(t) + '</h2>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '<div class="grid">' + items.map(m => card(m, kind || 'meal')).join('') + '</div>' : '';
 
 function view() {
-  const mealCats = CATS.filter(c => c[0] !== 'all' && c[0] !== 'drinks');
+  const mealCats = CATS.filter(c => c[0] !== 'all' && c[0] !== 'drinks' && c[0] !== 'exclusive');
   const chips = [['all', 'All food'], ['rec', 'Recommended'], ['hc', 'Head Chef']].concat(mealCats.map(c => [c[0], c[1]]), [['drink', 'Free drink']]);
   let h = '<div class="hero"><h1>Welcome' + (F.name ? ', ' + esc(F.name) : '') + '</h1><p>Choose <b>' + CAP + ' free meals</b> and <b>' + DCAP + ' free drink</b> from the whole menu. You can only pick each dish once. Free delivery is included.</p></div>';
   if (F.test) h += '<div class="test"><b>OWNER TEST MODE</b><span>This makes a real order marked TEST, and does not use up any ticket.</span><label><input type="checkbox" id="pv"' + (preview === 'member' ? ' checked' : '') + '> Act as a Head Chef member</label></div>';

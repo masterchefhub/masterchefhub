@@ -1244,6 +1244,7 @@ function refreshAuth() {
         if (u) {
           D.cacheUser(u); paintUser();
           guard(D, u);
+          D.get('members', (u.email || '').toLowerCase()).then(function (m) { try { localStorage.setItem('mch_member', JSON.stringify(m && m.plan ? { plan: m.plan, until: m.until || 0 } : null)); } catch (x) {} }).catch(function () {});
           /* keep a small account record so the owner page can list everyone (once a day per browser) */
           try {
             var k = 'mch_acct_' + u.uid, last = +localStorage.getItem(k) || 0;

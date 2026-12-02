@@ -5,7 +5,10 @@
  * Secret: STRIPE_SECRET_KEY = a restricted key with  Checkout Sessions: Write  and  Coupons: Write  (read is fine too). */
 const SITE = 'https://masterchefhub.com';
 const FEE = 300, TAX_RATE = 0.07, COUPONS = { MCHVISITER439BEST: 25 };   /* keep in step with menu.js */
-const PRICES = {"grilled-cheese":1199,"turkey-sandwich":1499,"blt":1599,"ham-cheese":1499,"club":1999,"chicken-sandwich":1899,"pbj":899,"philly-cheesesteak":1699,"tuna-melt":1399,"chicken-wrap":1499,"meatball-sub":1599,"cheeseburger":1999,"hamburger":1699,"hotdog":1099,"tacos":1999,"quesadilla":1599,"pizza-slice":1499,"nuggets":1599,"chicken-tenders":1599,"nachos":1499,"burrito":1599,"spaghetti-meat":1999,"mac-cheese":1699,"butter-noodles":1299,"alfredo":2399,"lasagna":2499,"carbonara":1999,"baked-ziti":1899,"pesto-pasta":1699,"eggs-toast":1299,"pancakes":1499,"breakfast-sandwich":1199,"omelette":1499,"bacon-eggs":1499,"fries":699,"salad":899,"onion-rings":999,"mashed-potatoes":899,"mozzarella-sticks":999,"waffle-fries":899,"choc-cake":999,"vanilla-cake":999,"brownies":899,"cookies":899,"cupcake":699,"cheesecake":999,"tiramisu":1099,"donuts":899,"cinnamon-roll":899,"lemonade":499,"iced-tea":499,"orange-juice":599,"milkshake":899,"hot-chocolate":699,"coffee":499,"soda":399,"water":299,"ribeye-dinner":4799,"burger-feast":4899,"sandwich-platter":4499,"taco-night":4199,"family-lasagna":4099,"spaghetti-tray":3599,"wings-24":3599,"pizza-party":3499,"whole-cake":4199,"dessert-box":3499,"fried-chicken-bucket":3999,"soda-2l":899,"soda-6":1299,"beer":799,"beer-6":1899,"smoothie":799,"iced-coffee":599};
+const PRICES = {"grilled-cheese":1799,"turkey-sandwich":2099,"blt":2199,"ham-cheese":2099,"club":2599,"chicken-sandwich":2499,"pbj":1399,"philly-cheesesteak":2299,"tuna-melt":1999,"chicken-wrap":2099,"meatball-sub":2199,"cheeseburger":2599,"hamburger":2299,"hotdog":1699,"tacos":2599,"quesadilla":2199,"pizza-slice":2099,"nuggets":2199,"chicken-tenders":2199,"nachos":2099,"burrito":2199,"spaghetti-meat":2599,"mac-cheese":2299,"butter-noodles":1899,"alfredo":3099,"lasagna":3199,"carbonara":2599,"baked-ziti":2499,"pesto-pasta":2299,"eggs-toast":1899,"pancakes":2099,"breakfast-sandwich":1799,"omelette":2099,"bacon-eggs":2099,"fries":1199,"salad":1399,"onion-rings":1499,"mashed-potatoes":1399,"mozzarella-sticks":1499,"waffle-fries":1399,"choc-cake":1499,"vanilla-cake":1499,"brownies":1399,"cookies":1399,"cupcake":1199,"cheesecake":1499,"donuts":1399,"cinnamon-roll":1399,"lemonade":499,"iced-tea":499,"orange-juice":599,"milkshake":899,"hot-chocolate":699,"coffee":499,"soda":399,"water":299,"tiramisu":1200,"tiramisu-cake":4500,"mch-beef-wellington":6500,"mch-lobster-mac":5000,"mch-surf-turf":7999,"mch-wagyu-burger":3699,"mch-truffle-risotto":3499,"mch-original-steak":5999,"ribeye-dinner":5599,"burger-feast":5699,"sandwich-platter":5299,"taco-night":4999,"family-lasagna":4899,"spaghetti-tray":4399,"wings-24":4399,"pizza-party":4299,"whole-cake":4999,"dessert-box":4299,"fried-chicken-bucket":4799,"soda-2l":899,"soda-6":1299,"beer":799,"beer-6":1899,"smoothie":799,"iced-coffee":599};
+/* member prices in cents: [Plan 1, Plan 2, Plan 3]. Checked against the member's own login. */
+const TIERS = {"tiramisu":[1000,700,400],"tiramisu-cake":[4000,3000,1799],"mch-beef-wellington":[5000,3800,1999],"mch-lobster-mac":[4000,3000,1999],"mch-surf-turf":[6400,4800,3200],"mch-wagyu-burger":[2900,2200,1500],"mch-truffle-risotto":[2800,2100,1400]};
+const PLAN_IDS = ['sous-chef', 'head-chef', 'executive-chef'];
 const CORS = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', ...CORS } });
 
@@ -34,10 +37,18 @@ export default {
       const b = await req.json();
       const items = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
       if (!items.length || !/^[A-Za-z0-9]{10,40}$/.test(b.orderId || '')) return json({ error: 'Bad order' }, 400);
+      /* Is this person a member? Ask the database with THEIR login token: it only answers for the owner of that email. */
+      let planIdx = -1;
+      if (b.idToken && typeof b.email === 'string' && items.some(i => TIERS[i.id])) {
+        try {
+          const mr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/members/' + encodeURIComponent(b.email.toLowerCase()), { headers: { Authorization: 'Bearer ' + b.idToken } });
+          if (mr.ok) { const f = (await mr.json()).fields || {}, pl = f.plan && f.plan.stringValue, until = Number((f.until && (f.until.integerValue || f.until.doubleValue)) || 0); if (PLAN_IDS.includes(pl) && (!until || Date.now() < until)) planIdx = PLAN_IDS.indexOf(pl); }
+        } catch (e) {}
+      }
       const p = {};
       let n = 0, food = 0;
       for (const it of items) {
-        const qty = Math.max(1, Math.min(20, Number(it.qty) | 0)), unit = Number(it.unit) | 0, base = PRICES[it.id];
+        const qty = Math.max(1, Math.min(20, Number(it.qty) | 0)), unit = Number(it.unit) | 0, base = (TIERS[it.id] && planIdx >= 0) ? TIERS[it.id][planIdx] : PRICES[it.id];
         /* the price can not be lower than the menu price, and extras (fresh, toppings) are capped */
         if (!base || unit < base || unit > base + 4000) return json({ error: 'Price check failed for ' + String(it.id).slice(0, 40) }, 400);
         p['line_items[' + n + '][quantity]'] = String(qty);

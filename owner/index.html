@@ -231,16 +231,16 @@ views.coupons = async v => {
       '<div><label class="sub">What it gives</label><select id="ct">' + CP.TYPES.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('') + '</select></div>' +
       '<div id="cvw"><label class="sub" id="cvl">Percent off (1 to 100)</label><input type="number" id="cv" min="0" step="any" value="10"></div>' +
       '<div id="cdw" hidden><label class="sub">Which dish is free</label><select id="cd"><option value="">Any one dish (customer picks)</option>' + dishes.map(d => '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>').join('') + '</select></div>' +
-      '<div><label class="sub">Only for this account email (optional)</label><input type="email" id="ce" list="uemails" placeholder="anyone can use it if empty"><datalist id="uemails"></datalist></div>' +
+      '<div><label class="sub">Who it is for (name, optional, just a label)</label><input type="text" id="ce" maxlength="40" placeholder="for example Addie P."></div>' +
       '<div><label class="sub">How many times it can be used</label><input type="number" id="cm" min="1" value="1"></div>' +
       '<div><label class="sub">Expires (optional)</label><input type="date" id="cx"></div>' +
       '<div><label class="sub">Code (empty = make one)</label><input type="text" id="cc" maxlength="24" placeholder="FREEPIZZA"></div>' +
       '<div><label class="sub">Note to yourself</label><input type="text" id="cn" maxlength="80"></div></div>' +
-      '<div class="acts" style="margin-top:12px"><button class="btn fill" id="cadd" type="button">Create coupon</button><button class="btn" id="cfree" type="button">Quick: free order for one account</button></div><div class="msg" id="cmsg"></div></div>' +
+      '<div class="acts" style="margin-top:12px"><button class="btn fill" id="cadd" type="button">Create coupon</button><button class="btn" id="cfree" type="button">Quick: one free order code</button></div><div class="msg" id="cmsg"></div></div>' +
       '<div class="card tw"><h2>Your coupons (' + rows.length + ')</h2>' + (rows.length ? '<table><thead><tr><th>Code</th><th>Gives</th><th>For</th><th>Used</th><th>Expires</th><th></th></tr></thead><tbody>' + rows.map(c => {
         const dish = c.type === 'dish' && c.itemId ? (MENU.find(d => d.id === c.itemId) || {}).name || c.itemId : '';
         const dead = c.active === false || (c.expires && Date.now() > c.expires) || (c.maxUses && (c.uses || 0) >= c.maxUses);
-        return '<tr data-c="' + esc(c.id) + '"><td><span class="cd">' + esc(c.id) + '</span>' + (c.note ? '<br><small style="color:#6b6b6b">' + esc(c.note) + '</small>' : '') + '</td><td>' + esc(CP.describe(c)) + (dish ? '<br><small>' + esc(dish) + '</small>' : '') + '</td><td>' + (c.email ? esc(c.email) : 'Anyone') + '</td><td>' + (c.uses || 0) + (c.maxUses ? ' / ' + c.maxUses : '') + '</td><td>' + (c.expires ? esc(new Date(c.expires).toLocaleDateString()) : '-') + '</td><td><div class="acts">' + (dead ? '<span class="tag r">Off</span>' : '<span class="tag g">Live</span>') + '<button class="btn sm" data-a="copy">Copy</button><button class="btn sm" data-a="tog">' + (c.active === false ? 'Turn on' : 'Turn off') + '</button><button class="btn sm red" data-a="del">Delete</button></div></td></tr>';
+        return '<tr data-c="' + esc(c.id) + '"><td><span class="cd">' + esc(c.id) + '</span>' + (c.note ? '<br><small style="color:#6b6b6b">' + esc(c.note) + '</small>' : '') + '</td><td>' + esc(CP.describe(c)) + (dish ? '<br><small>' + esc(dish) + '</small>' : '') + '</td><td>' + (c.name ? esc(c.name) : (c.email ? esc(c.email) : 'Anyone')) + '</td><td>' + (c.uses || 0) + (c.maxUses ? ' / ' + c.maxUses : '') + '</td><td>' + (c.expires ? esc(new Date(c.expires).toLocaleDateString()) : '-') + '</td><td><div class="acts">' + (dead ? '<span class="tag r">Off</span>' : '<span class="tag g">Live</span>') + '<button class="btn sm" data-a="copy">Copy</button><button class="btn sm" data-a="tog">' + (c.active === false ? 'Turn on' : 'Turn off') + '</button><button class="btn sm red" data-a="del">Delete</button></div></td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">No coupons yet.</div>') + '</div>';
     const ct = $('#ct');
     const sync = () => {
@@ -249,7 +249,6 @@ views.coupons = async v => {
       if (t === 'dish' && $('#cv').value === '10') $('#cv').value = '';
     };
     ct.onchange = sync; sync();
-    D.listAll('users', 500).then(u => { $('#uemails').innerHTML = u.map(x => '<option value="' + esc(x.email || '') + '">').join(''); }).catch(() => {});
     const make = async (data, id) => {
       const code = CP.clean(id) || CP.makeCode('MCH');
       data.active = true; data.uses = 0; data.createdAt = Date.now();
@@ -260,13 +259,13 @@ views.coupons = async v => {
     $('#cadd').onclick = async () => {
       const t = ct.value, val = Number($('#cv').value) || 0, m = $('#cmsg');
       if ((t === 'percent' && (val < 1 || val > 100)) || (t === 'amount' && val <= 0)) { m.className = 'msg bad'; m.textContent = 'Check the number.'; return; }
-      const em = $('#ce').value.trim().toLowerCase(); if (em && !/^\S+@\S+\.\S+$/.test(em)) { m.className = 'msg bad'; m.textContent = 'That email does not look right.'; return; }
-      const d = { type: t, value: (t === 'ship' || t === 'free' || t === 'feast') ? 0 : val, picks: 3, drinks: 1, itemId: t === 'dish' ? $('#cd').value : '', email: em, maxUses: Math.max(1, Math.floor(Number($('#cm').value) || 1)), expires: $('#cx').value ? new Date($('#cx').value + 'T23:59:59').getTime() : 0, note: $('#cn').value.trim() };
+      const who = $('#ce').value.trim();
+      const d = { name: who, type: t, value: (t === 'ship' || t === 'free' || t === 'feast') ? 0 : val, picks: 3, drinks: 1, itemId: t === 'dish' ? $('#cd').value : '', email: '', maxUses: Math.max(1, Math.floor(Number($('#cm').value) || 1)), expires: $('#cx').value ? new Date($('#cx').value + 'T23:59:59').getTime() : 0, note: $('#cn').value.trim() };
       try { const code = await make(d, $('#cc').value); toast('Created ' + code); cur = ''; show('coupons'); } catch (e) { m.className = 'msg bad'; m.textContent = D.explain(e); }
     };
     $('#cfree').onclick = async () => {
-      const em = $('#ce').value.trim().toLowerCase(), m = $('#cmsg'); if (!/^\S+@\S+\.\S+$/.test(em)) { m.className = 'msg bad'; m.textContent = 'Type the account email first.'; return; }
-      try { const code = await make({ type: 'free', value: 0, itemId: '', email: em, maxUses: 1, expires: 0, note: 'Free order gift' }, ''); toast('Created ' + code); cur = ''; show('coupons'); } catch (e) { m.className = 'msg bad'; m.textContent = D.explain(e); }
+      const m = $('#cmsg'), who = $('#ce').value.trim();
+      try { const code = await make({ type: 'free', value: 0, itemId: '', email: '', name: who, maxUses: 1, expires: 0, note: 'Free order' + (who ? ' for ' + who : '') }, ''); try { await navigator.clipboard.writeText(code); } catch (x) {} toast('Created ' + code + ' (copied)'); cur = ''; show('coupons'); } catch (e) { m.className = 'msg bad'; m.textContent = D.explain(e); }
     };
     /* tickets: printed seeds (switch on with one tap) and made ones */
     const feasts = rows.filter(c => c.type === 'feast');
@@ -416,11 +415,11 @@ views.accounts = async v => {
           if (a === 'ban' && em === D.OWNER.toLowerCase()) { toast('You cannot ban the owner'); b.disabled = false; return; }
           await D.setDoc('flags', em, { email: em, banned: a === 'ban', reason: a === 'ban' ? box.querySelector('.bmsg').value.trim() : '', warnings: f.warnings || [], updated: Date.now() }, true); toast(a === 'ban' ? 'Account banned' : 'Ban removed');
         } else if (a === 'gift') {
-          const g = box.querySelector('.gsel').value, d = { active: true, uses: 0, maxUses: 1, expires: 0, email: em, createdAt: Date.now(), note: 'Gift', itemId: '', value: 0, type: 'free' };
+          const g = box.querySelector('.gsel').value, d = { active: true, uses: 0, maxUses: 1, expires: 0, email: '', name: (u && u.name) || '', createdAt: Date.now(), note: 'Gift for ' + ((u && u.name) || 'account'), itemId: '', value: 0, type: 'free' };
           if (g === 'ship') d.type = 'ship'; else if (g === 'p20') { d.type = 'percent'; d.value = 20; } else if (g.startsWith('d:')) { d.type = 'dish'; d.itemId = g.slice(2); }
           const code = CP.makeCode('GIFT'); await D.setDoc('coupons', code, d, false);
           try { sessionStorage.removeItem('mch_ow_coupons'); } catch (x) {}
-          const m = box.querySelector('.gm'); m.className = 'msg good gm'; m.textContent = 'Code ' + code + ' (only works for ' + em + '). Tell them to use it at checkout.';
+          const m = box.querySelector('.gm'); m.className = 'msg good gm'; m.textContent = 'Code ' + code + ' (works once, copied). Send it to them. They type it at checkout.';
           try { await navigator.clipboard.writeText(code); } catch (x) {}
         }
         await refresh();
