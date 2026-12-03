@@ -131,7 +131,7 @@ function gate() {
 }
 
 /* ---------- the dashboard ---------- */
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['coupons', 'Coupons and free food'], ['accounts', 'Accounts'], ['staff', 'Staff and roles'], ['stock', 'Stock'], ['messages', 'Messages']];
+const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['coupons', 'Coupons and free food'], ['accounts', 'Accounts'], ['staff', 'Staff and roles'], ['stock', 'Stock'], ['chats', 'Chats'], ['messages', 'Messages']];
 const views = {};
 function start() {
   app.innerHTML = '<nav class="tabs" id="tabs">' + TABS.map(t => '<button type="button" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</nav><main id="view"></main>';
@@ -383,13 +383,15 @@ views.staff = async v => {
 /* ---- accounts ---- */
 views.accounts = async v => {
   const render = (data, fresh) => {
-    const users = data.users, staff = data.staff, flags = data.flags, roles = data.roles, members = data.members || [];
+    const users = data.users, staff = data.staff, flags = data.flags, roles = data.roles, members = data.members || [], ipbans = data.ipbans || [];
+    const ipb = ip => ip && ipbans.find(x => x.id === D.ipKey(ip));
     users.sort((a, b) => (b.joined || 0) - (a.joined || 0));
     const fl = e => flags.find(x => x.id === String(e || '').toLowerCase()) || null;
     const rl = e => staff.find(x => x.id === String(e || '').toLowerCase()) || null;
     const nBan = flags.filter(f => f.banned).length, nWarn = flags.filter(f => (f.warnings || []).length).length;
     v.innerHTML = '<h1>Accounts</h1><p class="sub">Warn, ban, change roles, or gift free food to any account. An account shows up after its owner visits the site once.</p>' +
       '<div class="stats"><div><b>' + users.length + '</b><span>Accounts</span></div><div><b>' + staff.length + '</b><span>Staff</span></div><div><b>' + nWarn + '</b><span>Warned</span></div><div><b>' + nBan + '</b><span>Banned</span></div></div>' +
+      '<div class="card" id="ipc"><h2>Blocked IP addresses</h2><div class="row"><input type="text" id="ipn" placeholder="IP address, like 203.0.113.5"><input type="text" id="ipr" placeholder="Reason (optional)"><button class="btn red" id="ipa" type="button">Block IP</button></div>' + (ipbans.length ? '<table><tbody>' + ipbans.map(x => '<tr><td><b>' + esc(x.ip || x.id) + '</b><br><small style="color:#6b6b6b">' + esc(x.reason || '') + (x.email ? ' ' + esc(x.email) : '') + '</small></td><td style="text-align:right"><button class="btn sm" data-ipu="' + esc(x.id) + '" type="button">Unblock</button></td></tr>').join('') + '</tbody></table>' : '<p class="sub" style="margin-top:8px">No blocked IPs.</p>') + '</div>' +
       '<div class="bar"><input type="text" id="aq" placeholder="Search name or email"><select id="af"><option value="">Everyone</option><option value="staff">Staff</option><option value="warned">Warned</option><option value="banned">Banned</option></select></div><div class="card tw" style="padding:0"><table><thead><tr><th>Account</th><th>Status</th><th>Role</th><th></th></tr></thead><tbody id="ab"></tbody></table></div>';
     let open = '';
     const row = u => {
@@ -403,6 +405,7 @@ views.accounts = async v => {
           '<h3>Warn</h3><div class="row"><input type="text" class="wmsg" maxlength="200" placeholder="Warning message they will see"><button class="btn" data-a="warn" type="button">Send warning</button></div>' +
           (w ? '<small style="color:#6b6b6b">' + f.warnings.map(x => esc(x.msg) + ' (' + esc(when(x.t)) + ')').join('<br>') + '</small><div class="row" style="margin-top:6px"><button class="btn sm" data-a="clearw" type="button">Clear warnings</button></div>' : '') +
           '<h3>Ban</h3><div class="row"><input type="text" class="bmsg" maxlength="160" placeholder="Reason (they will see it)" value="' + esc(f && f.reason || '') + '">' + (f && f.banned ? '<button class="btn" data-a="unban" type="button">Remove ban</button>' : '<button class="btn red" data-a="ban" type="button">Ban account</button>') + '</div>' +
+          '<h3>IP address</h3><div class="row"><span style="font-weight:700">' + esc((u && u.ip) || 'Not seen yet (shows after their next visit)') + '</span>' + (u && u.ip ? (ipb(u.ip) ? '<button class="btn" data-a="unip" data-ip="' + esc(u.ip) + '" type="button">Unblock this IP</button>' : '<button class="btn red" data-a="banip" data-ip="' + esc(u.ip) + '" type="button">Block this IP</button>') : '') + '</div><small style="color:#6b6b6b">Blocks everyone on that network address, signed in or not. Shared Wi-Fi and phones can share one address, and a VPN gets around it.</small>' +
           '<h3>Gift</h3><div class="row"><select class="gsel"><option value="free">Free order</option><option value="ship">Free delivery</option><option value="p20">20% off</option>' + MENU.slice().sort((a, b) => a.name.localeCompare(b.name)).map(d => '<option value="d:' + esc(d.id) + '">Free ' + esc(d.name) + '</option>').join('') + '</select><button class="btn" data-a="gift" type="button">Give to this account</button></div><div class="msg gm"></div>' +
           '</div></td></tr>';
       }
@@ -414,7 +417,12 @@ views.accounts = async v => {
       $('#ab').innerHTML = rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="empty">No accounts match.</td></tr>';
     };
     draw(); $('#aq').oninput = draw; $('#af').onchange = draw;
-    const refresh = async () => { try { sessionStorage.removeItem('mch_ow_accounts'); } catch (x) {} const d = await load(); flags.splice(0, flags.length, ...d.flags); staff.splice(0, staff.length, ...d.staff); members.splice(0, members.length, ...d.members); draw(); };
+    $('#ipa').onclick = async () => {
+      const ip = $('#ipn').value.trim(); if (!/^[0-9a-fA-F.:]{3,45}$/.test(ip)) { toast('Type a valid IP address'); return; }
+      try { const mine = await D.myIp().catch(() => ''); if (ip === mine) { toast('That is your own IP, not blocked'); return; } await D.setDoc('ipbans', D.ipKey(ip), { ip, reason: $('#ipr').value.trim(), email: '', createdAt: Date.now() }, false); toast('IP blocked'); await refresh(); render({ users, staff, flags, roles, members, ipbans }); } catch (er) { toast(D.explain(er)); }
+    };
+    $('#ipc').onclick = async e => { const b = e.target.closest('[data-ipu]'); if (!b) return; try { await D.remove('ipbans', b.dataset.ipu); toast('IP unblocked'); await refresh(); render({ users, staff, flags, roles, members, ipbans }); } catch (er) { toast(D.explain(er)); } };
+    const refresh = async () => { try { sessionStorage.removeItem('mch_ow_accounts'); } catch (x) {} const d = await load(); flags.splice(0, flags.length, ...d.flags); staff.splice(0, staff.length, ...d.staff); members.splice(0, members.length, ...d.members); ipbans.splice(0, ipbans.length, ...(d.ipbans || [])); draw(); };
     $('#ab').onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.m) { const em = b.closest('tr').dataset.e; open = open === em ? '' : em; draw(); return; }
@@ -437,6 +445,11 @@ views.accounts = async v => {
         else if (a === 'ban' || a === 'unban') {
           if (a === 'ban' && em === D.OWNER.toLowerCase()) { toast('You cannot ban the owner'); b.disabled = false; return; }
           await D.setDoc('flags', em, { email: em, banned: a === 'ban', reason: a === 'ban' ? box.querySelector('.bmsg').value.trim() : '', warnings: f.warnings || [], updated: Date.now() }, true); toast(a === 'ban' ? 'Account banned' : 'Ban removed');
+        } else if (a === 'banip' || a === 'unip') {
+          const ip = b.dataset.ip, mine = await D.myIp().catch(() => '');
+          if (a === 'banip' && ip === mine) { toast('That is your own IP, not blocked'); b.disabled = false; return; }
+          if (a === 'banip') await D.setDoc('ipbans', D.ipKey(ip), { ip, reason: box.querySelector('.bmsg').value.trim(), email: em, createdAt: Date.now() }, false); else await D.remove('ipbans', D.ipKey(ip));
+          toast(a === 'banip' ? 'IP blocked' : 'IP unblocked');
         } else if (a === 'gift') {
           const g = box.querySelector('.gsel').value, d = { active: true, uses: 0, maxUses: 1, expires: 0, email: '', name: (u && u.name) || '', createdAt: Date.now(), note: 'Gift for ' + ((u && u.name) || 'account'), itemId: '', value: 0, type: 'free' };
           if (g === 'ship') d.type = 'ship'; else if (g === 'p20') { d.type = 'percent'; d.value = 20; } else if (g.startsWith('d:')) { d.type = 'dish'; d.itemId = g.slice(2); }
@@ -451,10 +464,39 @@ views.accounts = async v => {
     };
   };
   const load = async () => {
-    const [users, staff, flags, roles, members] = await Promise.all([D.listAll('users', 1000), D.listAll('staff', 300).catch(() => []), D.listAll('flags', 500).catch(() => []), D.listAll('roles', 100).catch(() => []), D.listAll('members', 500).catch(() => [])]);
-    return { users, staff, flags, roles, members };
+    const [users, staff, flags, roles, members, ipbans] = await Promise.all([D.listAll('users', 1000), D.listAll('staff', 300).catch(() => []), D.listAll('flags', 500).catch(() => []), D.listAll('roles', 100).catch(() => []), D.listAll('members', 500).catch(() => []), D.listAll('ipbans', 500).catch(() => [])]);
+    return { users, staff, flags, roles, members, ipbans };
   };
   await swr('accounts', load, render, v);
+};
+
+/* ---- chats ---- */
+views.chats = async v => {
+  let heads = [], sel = '', unsub = null;
+  const hm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const dd = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const listH = () => heads.length ? heads.map(h => '<button type="button" class="cl' + (h.id === sel ? ' on' : '') + '" data-c="' + esc(h.id) + '"><b>' + esc(h.name || h.email || 'Customer') + (h.unreadOwner ? ' <span class="tag r">New</span>' : '') + '</b><small>' + esc(h.email || '') + '</small><span>' + esc(h.lastFrom === 'owner' ? 'You: ' : '') + esc(h.last || '') + '</span><small>' + esc(dd(h.lastAt || 0)) + ' ' + esc(hm(h.lastAt || 0)) + '</small></button>').join('') : '<p class="sub" style="padding:14px">No chats yet. When a customer writes from the Chat tab, it shows up here.</p>';
+  v.innerHTML = '<h1>Chats</h1><p class="sub">Talk with customers. They get a notification when you reply.</p><div class="chg"><div class="chl" id="chl"></div><div class="chm" id="chm"><p class="sub" style="padding:18px">Pick a chat on the left.</p></div></div>';
+  const style = document.createElement('style'); style.textContent = '.chg{display:grid;grid-template-columns:300px 1fr;border:2px solid #0a0a0a;background:#fff;min-height:480px}.chl{border-right:2px solid #0a0a0a;max-height:620px;overflow:auto}.cl{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e4e4e1;background:#fff;padding:12px 14px;cursor:pointer;font-family:inherit;color:#0a0a0a}.cl.on{background:#0a0a0a;color:#fff}.cl.on small{color:#bbb}.cl span{display:block;font-size:.85rem;margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cl small{color:#6b6b6b;display:block}.chm{display:flex;flex-direction:column;max-height:620px}.cmh{padding:12px 16px;border-bottom:2px solid #0a0a0a;display:flex;justify-content:space-between;gap:10px;align-items:center}.cmm{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#fafaf8;min-height:300px}.cb{max-width:80%;padding:9px 13px;font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere}.cb small{display:block;font-size:.66rem;opacity:.6;margin-top:3px}.cb.me{align-self:flex-end;background:#0a0a0a;color:#fff}.cb.them{align-self:flex-start;background:#fff;border:2px solid #0a0a0a}.cmi{display:flex;border-top:2px solid #0a0a0a}.cmi textarea{flex:1;border:0;outline:0;resize:none;padding:12px 14px;font-family:inherit;font-size:.95rem;height:50px;background:#fff}.cmi button{border:0;background:#0a0a0a;color:#fff;font-weight:800;padding:0 22px;cursor:pointer}.cq{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid #e4e4e1}.cq button{border:1.5px solid #0a0a0a;background:#fff;font:700 .74rem inherit;padding:5px 10px;cursor:pointer}@media(max-width:760px){.chg{grid-template-columns:1fr}.chl{border-right:0;border-bottom:2px solid #0a0a0a;max-height:220px}}';
+  v.appendChild(style);
+  const loadH = async () => { try { heads = (await D.listAll('chats', 100)).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0)); } catch (e) { heads = []; } if (cur === 'chats') $('#chl').innerHTML = listH(); };
+  const open = async id => {
+    sel = id; $('#chl').innerHTML = listH();
+    const h = heads.find(x => x.id === id) || {};
+    $('#chm').innerHTML = '<div class="cmh"><div><b>' + esc(h.name || h.email || 'Customer') + '</b><br><small style="color:#6b6b6b">' + esc(h.email || '') + '</small></div><button class="btn sm" id="cdel" type="button">Delete chat</button></div><div class="cmm" id="cmm"></div><div class="cq"><button type="button">On our way soon.</button><button type="button">Thank you for your order!</button><button type="button">Sorry about that, we will fix it.</button><button type="button">Can you send your address?</button></div><form class="cmi" id="cmf"><textarea id="cmt" maxlength="1000" placeholder="Reply"></textarea><button type="submit">Send</button></form>';
+    if (unsub) { try { unsub(); } catch (e) {} }
+    const draw = rows => { const m = $('#cmm'); if (!m) return; m.innerHTML = rows.map(x => '<div class="cb ' + (x.from === 'owner' ? 'me' : 'them') + '">' + esc(x.text) + '<small>' + esc(dd(x.at)) + ' ' + esc(hm(x.at)) + '</small></div>').join('') || '<p class="sub">No messages.</p>'; m.scrollTop = m.scrollHeight; };
+    unsub = await D.chatWatch(id, draw, 120).catch(() => null);
+    D.chatRead(id, 'owner').then(() => { const x = heads.find(y => y.id === id); if (x) { x.unreadOwner = false; $('#chl').innerHTML = listH(); } }).catch(() => {});
+    const send = async t => { t = String(t || '').trim(); if (!t) return; try { await D.chatSend(id, 'owner', t); $('#cmt').value = ''; const x = heads.find(y => y.id === id); if (x) { x.last = t; x.lastFrom = 'owner'; x.lastAt = Date.now(); } $('#chl').innerHTML = listH(); } catch (er) { toast(D.explain(er)); } };
+    $('#cmf').onsubmit = e => { e.preventDefault(); send($('#cmt').value); };
+    $('#cmt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e.target.value); } };
+    $('#chm').querySelector('.cq').onclick = e => { const b = e.target.closest('button'); if (b) send(b.textContent); };
+    let armed = false; $('#cdel').onclick = async e => { if (!armed) { armed = true; e.target.textContent = 'Click again to delete'; setTimeout(() => { armed = false; if (e.target) e.target.textContent = 'Delete chat'; }, 3000); return; } try { const ms = await D.chatMsgs(id, 400); for (const m of ms) await D.remove('chats/' + id + '/msgs', m.id); await D.remove('chats', id); sel = ''; $('#chm').innerHTML = '<p class="sub" style="padding:18px">Chat deleted.</p>'; await loadH(); } catch (er) { toast(D.explain(er)); } };
+  };
+  $('#chl').onclick = e => { const b = e.target.closest('[data-c]'); if (b) open(b.dataset.c); };
+  await loadH();
+  const t = setInterval(() => { if (cur !== 'chats') { clearInterval(t); if (unsub) try { unsub(); } catch (e) {} return; } if (!document.hidden) loadH(); }, 12000);
 };
 
 /* ---- messages ---- */

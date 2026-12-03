@@ -387,3 +387,4 @@ input:focus,select:focus,textarea:focus{outline:3px solid #0a0a0a;outline-offset
 footer{border-top:2px solid #0a0a0a}
 ::selection{background:#0a0a0a;color:#fff}
 .mchn,#mch-upd,.mchp,#mchTop{border-radius:0!important}
+.chatdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #fff;margin-left:8px;vertical-align:middle}.chatdot[hidden]{display:none}

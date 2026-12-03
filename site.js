@@ -1244,6 +1244,8 @@ function refreshAuth() {
         if (u) {
           D.cacheUser(u); paintUser();
           guard(D, u);
+          import('/notify.js').then(function (N) { N.start(D, u); }).catch(function () {});
+          try { if (!sessionStorage.getItem('mch_ipsaved')) D.myIp().then(function (ip) { if (ip) { sessionStorage.setItem('mch_ipsaved', '1'); D.setDoc('users', u.uid, { ip: ip, ipAt: Date.now() }, true).catch(function () {}); } }); } catch (x) {}
           D.get('members', (u.email || '').toLowerCase()).then(function (m) { try { localStorage.setItem('mch_member', JSON.stringify(m && m.plan ? { plan: m.plan, until: m.until || 0 } : null)); } catch (x) {} }).catch(function () {});
           /* keep a small account record so the owner page can list everyone (once a day per browser) */
           try {
@@ -1503,3 +1505,26 @@ window.MCH = {
   notify: notify, go: function (href) { var u = new URL(href, location.href); if (!softGo(u, true)) location.href = u.href; }, user: getUser, paintCart: paintCart, cartCount: cartCount, internalNav: INTERNAL, navType: NAVTYPE
 };
 })();
+
+/* IP ban: the owner can block an address; everyone is checked once per visit (the owner is never blocked) */
+setTimeout(function () {
+  try {
+    var me; try { me = JSON.parse(localStorage.getItem('mch_user') || 'null'); } catch (x) {}
+    if (me && String(me.email || '').toLowerCase() === 'chrisw81114@gmail.com') return;
+    if (sessionStorage.getItem('mch_ipok')) return;
+    import('/data.js').then(function (D) {
+      return D.myIp().then(function (ip) {
+        if (!ip) return;
+        return D.get('ipbans', D.ipKey(ip)).then(function (b) {
+          if (!b) { try { sessionStorage.setItem('mch_ipok', '1'); } catch (x) {} return; }
+          if (document.getElementById('mchGuard')) return;
+          var d = document.createElement('div'); d.id = 'mchGuard'; d.setAttribute('role', 'alertdialog');
+          d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:grid;place-items:center;padding:24px;font-family:Inter,system-ui,sans-serif;text-align:center';
+          d.innerHTML = '<div style="max-width:420px"><h1 style="font-size:1.5rem;margin-bottom:12px;letter-spacing:.04em">Access blocked</h1><p style="color:#bbb;line-height:1.6"></p></div>';
+          d.querySelector('p').textContent = 'This network address has been blocked' + (b.reason ? ': ' + b.reason : '.') + ' If you think this is a mistake, contact support@masterchefhub.com.';
+          document.documentElement.appendChild(d); document.documentElement.style.overflow = 'hidden';
+        });
+      });
+    }).catch(function () {});
+  } catch (x) {}
+}, 900);

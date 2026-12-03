@@ -164,8 +164,8 @@ footer ul a:hover{text-decoration:underline}
 .mbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .mi h3{font-size:1.02rem;line-height:1.25}
 .mi p{color:var(--muted);font-size:.86rem;flex:1}
-.mb{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}
-.pr{font-weight:800;font-size:1.05rem}
+.mb{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;min-height:40px;flex-wrap:nowrap}
+.pr{font-weight:800;font-size:1.05rem;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;flex:1 1 auto;line-height:1.2}.pr .tagf{display:block;white-space:normal}.pr s{font-size:.8rem}.mb .addb{flex:none;white-space:nowrap}
 .fav{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#0a0a0a;display:grid;place-items:center;cursor:pointer;z-index:3;box-shadow:0 2px 10px rgba(0,0,0,.18);transition:transform .2s}
 .fav:hover{transform:scale(1.1)}.fav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}.fav.on svg{fill:#0a0a0a}
 .msort{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;height:44px;font-family:inherit;font-weight:600;font-size:.86rem;color:var(--ink);cursor:pointer}
@@ -296,6 +296,7 @@ footer ul a:hover{text-decoration:underline}
     <li><a href="/membership"><svg class="ico"><use href="#i-hat"/></svg>Membership</a></li>
     <li><a href="/coupons"><svg class="ico"><use href="#i-star"/></svg>Coupons</a></li>
     <li><a href="/orders"><svg class="ico"><use href="#i-truck"/></svg>My orders</a></li>
+    <li><a href="/chat"><svg class="ico"><use href="#i-mail"/></svg>Chat<span class="chatdot" hidden></span></a></li>
   </ul>
   <div class="nav-label">Company</div>
   <ul class="menu">

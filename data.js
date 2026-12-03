@@ -218,3 +218,46 @@ export async function increment(coll, id, field, by) {
   const c = await need();
   await c.F.setDoc(c.F.doc(c.db, coll, id), { [field]: c.F.increment(by) }, { merge: true });
 }
+
+/* ---------- chat (chats/{uid} + chats/{uid}/msgs) ---------- */
+export async function chatMsgs(uid, max) {
+  const c = await need();
+  const q = c.F.query(c.F.collection(c.db, 'chats', uid, 'msgs'), c.F.orderBy('at', 'desc'), c.F.limit(max || 80));
+  const s = await timeout(c.F.getDocs(q), 10000, 'chat');
+  return s.docs.map(d => Object.assign({ id: d.id }, d.data())).reverse();
+}
+/* live updates; returns a function that stops listening */
+export async function chatWatch(uid, cb, max) {
+  const c = await need();
+  const q = c.F.query(c.F.collection(c.db, 'chats', uid, 'msgs'), c.F.orderBy('at', 'desc'), c.F.limit(max || 80));
+  return c.F.onSnapshot(q, s => cb(s.docs.map(d => Object.assign({ id: d.id }, d.data())).reverse()), () => {});
+}
+/* from: 'user' (a customer writing to us) or 'owner' (a reply) */
+export async function chatSend(uid, from, text, who) {
+  const c = await need();
+  text = String(text || '').trim().slice(0, 1000); if (!text) return;
+  const at = Date.now();
+  await c.F.addDoc(c.F.collection(c.db, 'chats', uid, 'msgs'), { from, text, at });
+  const head = from === 'user'
+    ? { uid, email: (who && who.email) || '', name: (who && who.name) || '', last: text.slice(0, 120), lastAt: at, lastFrom: 'user', unreadOwner: true }
+    : { last: text.slice(0, 120), lastAt: at, lastFrom: 'owner', unreadUser: true };
+  await c.F.setDoc(c.F.doc(c.db, 'chats', uid), head, { merge: true });
+}
+export async function chatRead(uid, who) {
+  const c = await need();
+  await c.F.setDoc(c.F.doc(c.db, 'chats', uid), who === 'owner' ? { unreadOwner: false } : { unreadUser: false }, { merge: true });
+}
+export async function chatHead(uid) { return get('chats', uid); }
+
+/* ---------- IP bans: ipbans/{ip with . and : turned into _} ---------- */
+export const ipKey = ip => String(ip || '').replace(/[^0-9a-fA-F.:]/g, '').replace(/[.:]/g, '_');
+let ipP = null;
+export function myIp() {
+  if (ipP) return ipP;
+  try { const c = sessionStorage.getItem('mch_ip'); if (c) return (ipP = Promise.resolve(c)); } catch (e) {}
+  const t = (u, f) => timeout(fetch(u, { cache: 'no-store' }).then(r => r.ok ? f(r) : ''), 4000, 'ip').catch(() => '');
+  ipP = t('https://api.ipify.org?format=json', r => r.json().then(j => j.ip))
+    .then(ip => ip || t('https://www.cloudflare.com/cdn-cgi/trace', r => r.text().then(x => (x.match(/ip=(\S+)/) || [])[1])))
+    .then(ip => { ip = ip || ''; if (ip) try { sessionStorage.setItem('mch_ip', ip); } catch (e) {} else ipP = null; return ip; });
+  return ipP;
+}

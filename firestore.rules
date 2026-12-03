@@ -6,6 +6,10 @@ service cloud.firestore {
         && request.auth.token.email.lower() == 'chrisw81114@gmail.com'
         && request.auth.token.email_verified == true;
     }
+    function banned() {
+      return request.auth != null && exists(/databases/$(database)/documents/flags/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/flags/$(request.auth.token.email.lower())).data.banned == true;
+    }
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
       allow read: if isOwner();
@@ -47,6 +51,26 @@ service cloud.firestore {
     match /members/{email} {
       allow read: if request.auth != null && (request.auth.token.email.lower() == email || isOwner());
       allow write: if isOwner();
+    }
+    /* chat: a customer talks with the owner in chats/{their uid}; the owner can read and answer every chat */
+    match /chats/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isOwner());
+      allow list, delete: if isOwner();
+      allow create, update: if request.auth != null && !banned() && (request.auth.uid == uid || isOwner())
+        && request.resource.data.keys().hasOnly(['uid','email','name','last','lastAt','lastFrom','unreadOwner','unreadUser']);
+      match /msgs/{id} {
+        allow read: if request.auth != null && (request.auth.uid == uid || isOwner());
+        allow create: if request.auth != null && !banned()
+          && request.resource.data.keys().hasOnly(['from','text','at'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && ((request.auth.uid == uid && request.resource.data.from == 'user') || (isOwner() && request.resource.data.from == 'owner'));
+        allow delete: if isOwner();
+      }
+    }
+    /* IP bans: anyone can check their own address, only the owner changes the list */
+    match /ipbans/{ip} {
+      allow get: if true;
+      allow list, write: if isOwner();
     }
     match /notices/{id} {
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['type','who','email','code','items','at','test']);
