@@ -8,7 +8,7 @@ export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['d
 export const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 export function makeCode(prefix) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return clean((prefix || 'MCH') + s); }
 /* One plain web request to the database (no Firebase start-up), so a code checks in well under a second. */
-const REST = 'https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/coupons/';
+const REST = 'https://firestore.googleapis.com/v1/projects/masterchefhub/databases/(default)/documents/coupons/';
 const val = v => v == null ? undefined : ('stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : undefined);
 export async function lookup(code, o) {
   const r = await lookup0(code);

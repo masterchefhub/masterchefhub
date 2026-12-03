@@ -41,7 +41,7 @@ export default {
       let planIdx = -1;
       if (b.idToken && typeof b.email === 'string' && items.some(i => TIERS[i.id])) {
         try {
-          const mr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/members/' + encodeURIComponent(b.email.toLowerCase()), { headers: { Authorization: 'Bearer ' + b.idToken } });
+          const mr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/(default)/documents/members/' + encodeURIComponent(b.email.toLowerCase()), { headers: { Authorization: 'Bearer ' + b.idToken } });
           if (mr.ok) { const f = (await mr.json()).fields || {}, pl = f.plan && f.plan.stringValue, until = Number((f.until && (f.until.integerValue || f.until.doubleValue)) || 0); if (PLAN_IDS.includes(pl) && (!until || Date.now() < until)) planIdx = PLAN_IDS.indexOf(pl); }
         } catch (e) {}
       }

@@ -41,7 +41,7 @@ export default {
       let planIdx = -1;
       if (b.idToken && typeof b.email === 'string' && items.some(i => TIERS[i.id])) {
         try {
-          const mr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/members/' + encodeURIComponent(b.email.toLowerCase()), { headers: { Authorization: 'Bearer ' + b.idToken } });
+          const mr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/(default)/documents/members/' + encodeURIComponent(b.email.toLowerCase()), { headers: { Authorization: 'Bearer ' + b.idToken } });
           if (mr.ok) { const f = (await mr.json()).fields || {}, pl = f.plan && f.plan.stringValue, until = Number((f.until && (f.until.integerValue || f.until.doubleValue)) || 0); if (PLAN_IDS.includes(pl) && (!until || Date.now() < until)) planIdx = PLAN_IDS.indexOf(pl); }
         } catch (e) {}
       }
@@ -64,7 +64,7 @@ export default {
       if (!COUPONS[code] && /^[A-Z0-9]{3,24}$/.test(code)) {
         /* owner-made coupons live in Firestore (anyone may read one code) */
         try {
-          const fr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/coupons/' + code);
+          const fr = await fetch('https://firestore.googleapis.com/v1/projects/masterchefhub/databases/(default)/documents/coupons/' + code);
           if (fr.ok) { const f = (await fr.json()).fields || {}, g = k => f[k] && (f[k].stringValue ?? f[k].integerValue ?? f[k].doubleValue ?? f[k].booleanValue);
             dyn = { type: g('type'), value: Number(g('value')) || 0, itemId: g('itemId') || '', email: String(g('email') || '').toLowerCase(), maxUses: Number(g('maxUses')) || 0, uses: Number(g('uses')) || 0, expires: Number(g('expires')) || 0, active: g('active') !== false };
             if (!dyn.active || (dyn.expires && Date.now() > dyn.expires) || (dyn.maxUses && dyn.uses > dyn.maxUses) || (dyn.email && dyn.email !== String(b.email || '').toLowerCase())) dyn = null; }
