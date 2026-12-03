@@ -427,7 +427,7 @@ async function pay() {
   const user = await D.whenUser();
   if (!user) { location.href = '/login?next=/cart'; return; }
   btn.classList.add('loading'); btn.disabled = true;
-  const list = lines.map(l => ({ id: l.id, name: C.items.get(l.id).name, qty: l.q, price: C.unit(l) / 100, fresh: !!l.fresh, options: C.describe(l) }));
+  const list = lines.map(l => ({ id: l.id, name: C.items.get(l.id).name, qty: l.q, price: C.unit(l) / 100, fresh: !!l.fresh, options: C.describe(l), sel: l.sel || {}, note: l.note || '' }));
   const note = ' [Pay by ' + 'card (Stripe)' + ', code ' + String(pendingId || '').slice(-6).toUpperCase() + '.' + (code ? ' Coupon ' + code + ' -$' + (disc / 100).toFixed(2) + '.' : '') + ' Includes sales tax $' + (tax / 100).toFixed(2) + '.' + (alc ? ' Contains beer: check ID, 21+.' : '') + ']';
   const order = { uid: user.uid, email: (user.email || '').toLowerCase(), name: det.oname, phone: det.ophone, address: det.oaddr, apt: det.oapt || '', city: det.ocity, zip: det.ozip, notes: ((det.onotes || '') + note).slice(0, 900), items: list, subtotal: (s - disc) / 100, fee: feeC / 100, tip: tip / 100, total: total / 100, payment: isFree ? 'free' : 'stripe', alcohol: alc, status: 'new' };
   if (code) order.coupon = code;

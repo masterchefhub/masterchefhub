@@ -166,6 +166,9 @@ footer ul a:hover{text-decoration:underline}
 .mi p{color:var(--muted);font-size:.86rem;flex:1}
 .mb{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}
 .pr{font-weight:800;font-size:1.05rem}
+.fav{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#0a0a0a;display:grid;place-items:center;cursor:pointer;z-index:3;box-shadow:0 2px 10px rgba(0,0,0,.18);transition:transform .2s}
+.fav:hover{transform:scale(1.1)}.fav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}.fav.on svg{fill:#0a0a0a}
+.msort{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;height:44px;font-family:inherit;font-weight:600;font-size:.86rem;color:var(--ink);cursor:pointer}
 .addb{height:38px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:#fff;font-family:inherit;font-weight:700;font-size:.85rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform .2s,background .2s}
 .addb:hover{background:#262626;transform:scale(1.05)}.addb:active{transform:scale(.96)}
 .addb svg{width:14px;height:14px}
@@ -292,6 +295,7 @@ footer ul a:hover{text-decoration:underline}
     <li><a href="/videos"><svg class="ico"><use href="#i-video"/></svg>Videos</a></li>
     <li><a href="/membership"><svg class="ico"><use href="#i-hat"/></svg>Membership</a></li>
     <li><a href="/coupons"><svg class="ico"><use href="#i-star"/></svg>Coupons</a></li>
+    <li><a href="/orders"><svg class="ico"><use href="#i-truck"/></svg>My orders</a></li>
   </ul>
   <div class="nav-label">Company</div>
   <ul class="menu">
@@ -338,7 +342,7 @@ footer ul a:hover{text-decoration:underline}
       <div class="fact"><div class="fi"><svg class="ico"><use href="#i-plate"/></svg></div><div><b>Pay by card</b><span>Quick and simple</span></div></div>
       <div class="fact"><div class="fi"><svg class="ico"><use href="#i-bowl"/></svg></div><div><b id="factFee">Delivery fee</b><span id="factMin">Simple home cooking</span></div></div>
     </div>
-    <div class="ftools"><label class="fsearch"><svg class="ico sm"><use href="#i-search"/></svg><input id="msearch" type="search" placeholder="Search the menu" aria-label="Search the menu" autocomplete="off"></label><span class="fcount" id="fcount"></span></div>
+    <div class="ftools"><label class="fsearch"><svg class="ico sm"><use href="#i-search"/></svg><input id="msearch" type="search" placeholder="Search the menu" aria-label="Search the menu" autocomplete="off"></label><select id="msort" class="msort" aria-label="Sort the menu"><option value="">Menu order</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name: A to Z</option></select><span class="fcount" id="fcount"></span></div>
     <div class="chips" id="dchips"></div>
     <div class="mgrid" id="mgrid"></div>
     <a id="cbar" href="/cart"><span id="cbarN">View cart</span><span id="cbarT"></span></a>
@@ -402,7 +406,9 @@ import * as C from '/cartlib.js';
 import * as ST from '/stocklib.js';
 const $ = s => document.querySelector(s), esc = D.esc, money = C.money;
 const FEEC = Math.round(FEE * 100), MINC = Math.round(MIN_ORDER * 100);
-let lines = C.load(), cat = 'all', q = '';
+let lines = C.load(), cat = 'all', q = '', sortBy = '';
+let FAV = new Set(); try { FAV = new Set(JSON.parse(localStorage.getItem('mch_favs') || '[]')); } catch (e) {}
+const saveFav = () => { try { localStorage.setItem('mch_favs', JSON.stringify([...FAV])); } catch (e) {} };
 $('#factFee').textContent = FEEC ? 'Delivery fee ' + money(FEEC) : 'Free delivery';
 $('#factMin').textContent = 'Order one dish or a full feast';
 const p = new URLSearchParams(location.search);
@@ -410,14 +416,15 @@ if (CATS.some(c => c[0] === p.get('category'))) cat = p.get('category');
 q = (p.get('search') || '').trim(); $('#msearch').value = q;
 
 const inCart = id => lines.filter(l => l.id === id).reduce((t, l) => t + l.q, 0);
-function drawChips() { $('#dchips').innerHTML = CATS.map(c => '<button class="opt' + (c[0] === cat ? ' act' : '') + '" data-c="' + c[0] + '" type="button">' + esc(c[1]) + '</button>').join(''); }
+function drawChips() { $('#dchips').innerHTML = CATS.slice(0, 1).concat([['fav', 'Favorites (' + FAV.size + ')']], CATS.slice(1)).map(c => '<button class="opt' + (c[0] === cat ? ' act' : '') + '" data-c="' + c[0] + '" type="button">' + esc(c[1]) + '</button>').join(''); }
 function stag() { const g = $('#mgrid'); g.classList.add('stag'); clearTimeout(stag.t); stag.t = setTimeout(() => g.classList.remove('stag'), 900); }
 function drawMenu() {
   const t = q.toLowerCase();
-  const list = MENU.filter(m => (cat === 'all' || m.cat === cat) && (!t || (m.name + ' ' + m.desc).toLowerCase().includes(t)));
+  let list = MENU.filter(m => (cat === 'all' ? true : cat === 'fav' ? FAV.has(m.id) : m.cat === cat) && (!t || (m.name + ' ' + m.desc).toLowerCase().includes(t)));
+  if (sortBy) list = list.slice().sort((a, b) => sortBy === 'az' ? a.name.localeCompare(b.name) : (C.items.get(a.id).c - C.items.get(b.id).c) * (sortBy === 'hi' ? -1 : 1));
   $('#fcount').textContent = list.length + (list.length === 1 ? ' dish' : ' dishes');
   $('#mgrid').innerHTML = list.length ? list.map(m => { const n = inCart(m.id);
-    return '<div class="mi" data-id="' + esc(m.id) + '"><div class="mimg"><img data-fb="/img/menu/' + esc(m.id) + '.svg" src="' + esc(m.img) + '" alt="' + esc(m.name) + '" width="640" height="480" loading="lazy">' + (n ? '<span class="inc">' + n + ' in cart</span>' : '') + '</div><div class="mbody"><h3>' + esc(m.name) + '</h3><p>' + esc(m.desc) + '</p><div class="mb"><span class="pr">' + money(C.items.get(m.id).c) + (m.tiers ? (C.items.get(m.id).c < Math.round(m.price * 100) ? ' <s style="opacity:.55;font-weight:500">' + money(Math.round(m.price * 100)) + '</s> <span class="tagf">Member price</span>' : ' <span class="tagf" title="Plan 1 / Plan 2 / Plan 3">Members from ' + money(Math.round(Math.min.apply(null, m.tiers) * 100)) + '</span>') : '') + (m.groups.length || m.canFresh ? ' <span class="tagf">+ options</span>' : '') + '</span>' + (ST.soldOut(m.id) ? '<button class="addb" type="button" disabled style="opacity:.45;cursor:not-allowed">Sold out</button>' : (ST.left(m.id) <= 5 ? '<span class="tagf" style="margin-right:8px">Only ' + ST.left(m.id) + ' left</span>' : '') + (canBuy(m) ? '<button class="addb" data-open="' + esc(m.id) + '" type="button"><svg class="ico"><use href="#i-plus"/></svg>Add</button>' : '<button class="addb" type="button" disabled title="Members only" style="opacity:.45;cursor:not-allowed;background:#6b6b6b">Members only</button>')) + '</div></div></div>'; }).join('')
+    return '<div class="mi" data-id="' + esc(m.id) + '"><div class="mimg"><img data-fb="/img/menu/' + esc(m.id) + '.svg" src="' + esc(m.img) + '" alt="' + esc(m.name) + '" width="640" height="480" loading="lazy"><button class="fav' + (FAV.has(m.id) ? ' on' : '') + '" type="button" data-fav="' + esc(m.id) + '" aria-label="Favorite ' + esc(m.name) + '"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg></button>' + (n ? '<span class="inc">' + n + ' in cart</span>' : '') + '</div><div class="mbody"><h3>' + esc(m.name) + '</h3><p>' + esc(m.desc) + '</p><div class="mb"><span class="pr">' + money(C.items.get(m.id).c) + (m.tiers ? (C.items.get(m.id).c < Math.round(m.price * 100) ? ' <s style="opacity:.55;font-weight:500">' + money(Math.round(m.price * 100)) + '</s> <span class="tagf">Member price</span>' : ' <span class="tagf" title="Plan 1 / Plan 2 / Plan 3">Members from ' + money(Math.round(Math.min.apply(null, m.tiers) * 100)) + '</span>') : '') + (m.groups.length || m.canFresh ? ' <span class="tagf">+ options</span>' : '') + '</span>' + (ST.soldOut(m.id) ? '<button class="addb" type="button" disabled style="opacity:.45;cursor:not-allowed">Sold out</button>' : (ST.left(m.id) <= 5 ? '<span class="tagf" style="margin-right:8px">Only ' + ST.left(m.id) + ' left</span>' : '') + (canBuy(m) ? '<button class="addb" data-open="' + esc(m.id) + '" type="button"><svg class="ico"><use href="#i-plus"/></svg>Add</button>' : '<button class="addb" type="button" disabled title="Members only" style="opacity:.45;cursor:not-allowed;background:#6b6b6b">Members only</button>')) + '</div></div></div>'; }).join('')
     : '<div class="fempty">Nothing matches that search. Try another word or pick All.</div>';
 }
 function bar() {
@@ -486,7 +493,8 @@ $('#czAdd').addEventListener('click', () => {
 
 $('#dchips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; cat = b.dataset.c; drawChips(); stag(); drawMenu(); });
 $('#msearch').addEventListener('input', e => { q = e.target.value.trim(); drawMenu(); });
-$('#mgrid').addEventListener('click', e => { const c = e.target.closest('.mi'); if (!c) return; const m = C.items.get(c.dataset.id); if (m && !canBuy(m)) { location.href = '/membership'; return; } openItem(c.dataset.id); });
+$('#msort').addEventListener('change', e => { sortBy = e.target.value; stag(); drawMenu(); });
+$('#mgrid').addEventListener('click', e => { const f = e.target.closest('[data-fav]'); if (f) { e.stopPropagation(); const id = f.dataset.fav; if (FAV.has(id)) FAV.delete(id); else FAV.add(id); saveFav(); f.classList.toggle('on', FAV.has(id)); drawChips(); if (cat === 'fav') drawMenu(); return; } const c = e.target.closest('.mi'); if (!c) return; const m = C.items.get(c.dataset.id); if (m && !canBuy(m)) { location.href = '/membership'; return; } openItem(c.dataset.id); });
 window.addEventListener('storage', e => { if (e.key === C.KEY) { lines = C.load(); bar(); drawMenu(); } });
 drawChips(); stag(); drawMenu(); bar();
 ST.load().then(() => drawMenu());

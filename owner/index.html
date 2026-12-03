@@ -163,7 +163,7 @@ const sk = n => '<div class="sk">' + '<i></i>'.repeat(n || 3) + '</div>';
 /* ---- overview ---- */
 views.overview = async v => {
   const names = [['orders', 'Orders'], ['messages', 'Messages'], ['users', 'Accounts'], ['coupons', 'Coupons'], ['videos', 'Videos'], ['posts', 'Blog posts']];
-  v.innerHTML = '<div id="nt"></div><h1>Welcome back</h1><p class="sub">Only you can see this page (' + esc(user.email) + ').</p><div class="stats">' + names.map(n => '<div><b id="c-' + n[0] + '">-</b><span>' + n[1] + '</span></div>').join('') + '</div>' +
+  v.innerHTML = '<div id="nt"></div><div id="sales"></div><h1>Welcome back</h1><p class="sub">Only you can see this page (' + esc(user.email) + ').</p><div class="stats">' + names.map(n => '<div><b id="c-' + n[0] + '">-</b><span>' + n[1] + '</span></div>').join('') + '</div>' +
     '<div class="card"><h2>Quick links</h2><div class="acts"><button class="btn fill" data-go="orders">Open orders</button><button class="btn" data-go="coupons">Coupons and free food</button><button class="btn" data-go="accounts">Ban, warn, roles</button><button class="btn" data-go="stock">Manage stock</button><button class="btn" data-go="staff">Staff and roles</button><a class="btn" href="/videos">Upload video</a><a class="btn" href="/blog">Write post</a></div></div>';
   v.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
   const ntDraw = async () => {
@@ -174,6 +174,29 @@ views.overview = async v => {
     box.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = async () => { try { await D.remove('notices', b.dataset.dismiss); ntDraw(); } catch (er) { toast(D.explain(er)); } });
   };
   ntDraw();
+  /* sales: money in, busiest days, best sellers (cancelled orders do not count) */
+  (async () => {
+    let rows; try { rows = await D.listAll('orders', 500); } catch (e) { return; }
+    const box = $('#sales'); if (!box) return;
+    const ms = o => { const t = o.createdAt; return t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : +t || 0); };
+    const ok = rows.filter(o => o.status !== 'cancelled');
+    const day0 = new Date(); day0.setHours(0, 0, 0, 0); const t0 = day0.getTime(), D1 = 864e5;
+    const sum = a => a.reduce((t, o) => t + (Number(o.total) || 0), 0);
+    const today = ok.filter(o => ms(o) >= t0), week = ok.filter(o => ms(o) >= t0 - 6 * D1);
+    const days = []; for (let i = 6; i >= 0; i--) { const a = t0 - i * D1, b = a + D1; const r = ok.filter(o => ms(o) >= a && ms(o) < b); days.push({ l: new Date(a).toLocaleDateString([], { weekday: 'short' }), n: r.length, t: sum(r) }); }
+    const mx = Math.max(1, ...days.map(d => d.t));
+    const top = {}; ok.forEach(o => (o.items || []).forEach(i => { top[i.name] = (top[i.name] || 0) + (Number(i.qty) || 1); }));
+    const best = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    box.innerHTML = '<div class="card"><h2>Sales</h2><div class="stats"><div><b>' + money(sum(today)) + '</b><span>Today (' + today.length + ' orders)</span></div><div><b>' + money(sum(week)) + '</b><span>Last 7 days (' + week.length + ')</span></div><div><b>' + money(sum(ok)) + '</b><span>All time (' + ok.length + ')</span></div><div><b>' + money(ok.length ? sum(ok) / ok.length : 0) + '</b><span>Average order</span></div></div>' +
+      '<div style="display:flex;gap:6px;align-items:flex-end;height:120px;margin:18px 0 6px">' + days.map(d => '<div style="flex:1;text-align:center;font-size:.7rem"><div style="background:#0a0a0a;height:' + Math.max(3, Math.round(d.t / mx * 90)) + 'px" title="' + money(d.t) + '"></div>' + d.l + '</div>').join('') + '</div>' +
+      (best.length ? '<h2 style="margin-top:16px">Best sellers</h2>' + best.map(b => '<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #e4e4e1;font-size:.9rem"><span>' + esc(b[0]) + '</span><b>' + b[1] + '</b></div>').join('') : '') +
+      '<div class="acts" style="margin-top:14px"><button class="btn sm" id="csv" type="button">Download all orders (CSV)</button></div></div>';
+    $('#csv').onclick = () => {
+      const q = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+      const lines = [['Order', 'Date', 'Status', 'Name', 'Email', 'Phone', 'Address', 'Items', 'Total', 'Payment', 'Coupon'].join(',')].concat(rows.sort((a, b) => ms(b) - ms(a)).map(o => [String(o.id).slice(-6).toUpperCase(), new Date(ms(o)).toISOString(), o.status, o.name, o.email, o.phone, [o.address, o.apt, o.city, o.zip].filter(Boolean).join(' '), (o.items || []).map(i => i.qty + ' x ' + i.name).join('; '), o.total, o.payment, o.coupon || ''].map(q).join(',')));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'masterchefhub-orders.csv'; document.body.appendChild(a); a.click(); a.remove();
+    };
+  })();
   names.forEach(async n => { try { $('#c-' + n[0]).textContent = String(await D.count(n[0])); } catch (e) { $('#c-' + n[0]).textContent = '0'; } });
 };
 
