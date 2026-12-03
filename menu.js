@@ -310,6 +310,13 @@ export const COUPONS = { MCHVISITER439BEST: 25 };
 export const PLAN_IDS = ['sous-chef', 'head-chef', 'executive-chef'];
 export function planNow() { try { const m = JSON.parse(localStorage.getItem('mch_member') || 'null'); if (m && m.plan && (!m.until || Date.now() < m.until)) return PLAN_IDS.indexOf(m.plan); } catch (e) {} return -1; }
 export const priceFor = (m, pi) => { if (pi === undefined) pi = planNow(); return m.tiers && pi >= 0 ? m.tiers[pi] : m.price; };
+/* exclusives can be added to the cart only by members (and the owner, to test) */
+export function canBuy(m) {
+  if (!m || !m.tiers) return true;
+  if (planNow() >= 0) return true;
+  try { const u = JSON.parse(localStorage.getItem('mch_user') || 'null'); if (u && u.owner) return true; } catch (e) {}
+  return false;
+}
 MENU.forEach(m => {
   m.fb = '/img/menu/' + m.id + '.svg';
   if (!m.img) m.img = (PHOTOS[m.id] && !LOWDATA) ? photoUrl(PHOTOS[m.id]) : m.fb;

@@ -1,6 +1,6 @@
 /* MasterChefHub: the cart (shared by the Food and Cart pages).
  * A cart line = { k, id, q, fresh, sel: { groupId: [choice names] }, note } */
-import { MENU, freshExtra, priceFor } from '/menu.js';
+import { MENU, freshExtra, priceFor, canBuy } from '/menu.js';
 export const KEY = 'mch_cart2';
 export const items = new Map(MENU.map(m => [m.id, Object.assign({}, m, { c: Math.round(priceFor(m) * 100) })]));
 export const money = c => '$' + (c / 100).toFixed(2);
@@ -33,7 +33,7 @@ export function load() {
   let raw = [];
   try { raw = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
   if (!Array.isArray(raw)) raw = [];
-  return raw.filter(l => l && items.has(l.id) && l.q > 0).map(l => ({ k: String(l.k || Math.random().toString(36).slice(2)), id: l.id, q: Math.min(20, l.q | 0), fresh: !!l.fresh, sel: l.sel && typeof l.sel === 'object' ? l.sel : {}, note: String(l.note || '').slice(0, 120) }));
+  return raw.filter(l => l && items.has(l.id) && l.q > 0 && canBuy(items.get(l.id))).map(l => ({ k: String(l.k || Math.random().toString(36).slice(2)), id: l.id, q: Math.min(20, l.q | 0), fresh: !!l.fresh, sel: l.sel && typeof l.sel === 'object' ? l.sel : {}, note: String(l.note || '').slice(0, 120) }));
 }
 export function save(lines) {
   try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch (e) {}

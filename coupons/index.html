@@ -309,12 +309,12 @@ $('#cpf').addEventListener('submit', async e => {
   try {
     let c = null, test = false;
     if (code === CP.TEST_CODE) { if (!me.owner) { say('That code is not valid.', 'bad'); b.disabled = false; return; } c = CP.feastDoc('Owner test', { maxUses: 0 }); test = true; }
-    else c = await CP.lookup(code);
+    else { c = await CP.lookup(code); if (c && me.owner) test = true; }       /* the owner can use any ticket as often as wanted (marked TEST, never used up) */
     if (!c) { say('That code is not valid. Check it and try again.', 'bad'); b.disabled = false; return; }
-    const pr = CP.problem(c, me.email);
+    const pr = test ? '' : CP.problem(c, me.email);
     if (pr) { say(pr, 'bad'); b.disabled = false; return; }
     if (c.type !== 'feast') { say('That is a checkout coupon. Type it in at checkout, in your cart.', 'bad'); b.disabled = false; return; }
-    sessionStorage.setItem('mch_feast', JSON.stringify({ code, name: c.name || '', picks: c.picks || 3, drinks: c.drinks || 1, test, uses: c.uses || 0, t: Date.now() }));
+    sessionStorage.setItem('mch_feast', JSON.stringify({ code, name: c.name || '', picks: c.picks || 3, drinks: c.drinks || 1, test, uses: c.uses || 0, seed: !!c.seed, t: Date.now() }));
     say('Code accepted.', 'good');
     location.href = '/coupons/choose/';
   } catch (er) { say(why(er), 'bad'); b.disabled = false; }

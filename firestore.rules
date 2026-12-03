@@ -30,6 +30,9 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isOwner() || (request.auth != null && resource.data.email == request.auth.token.email.lower());
       allow write: if isOwner();
+      /* printed tickets switch on by themselves the first time someone redeems them (and are used up right then) */
+      allow create: if request.auth != null && code in ['MCHNQ9X2FE4AGJW']
+        && request.resource.data.type == 'feast' && request.resource.data.maxUses == 1 && request.resource.data.uses == 1 && request.resource.data.active == true;
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
         && request.resource.data.uses == resource.data.uses + 1

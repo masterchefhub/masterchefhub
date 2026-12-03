@@ -10,7 +10,12 @@ export function makeCode(prefix) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 /* One plain web request to the database (no Firebase start-up), so a code checks in well under a second. */
 const REST = 'https://firestore.googleapis.com/v1/projects/masterchefhub/databases/firedata/documents/coupons/';
 const val = v => v == null ? undefined : ('stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : undefined);
-export async function lookup(code) {
+export async function lookup(code, o) {
+  const r = await lookup0(code);
+  if (r === null && !(o && o.noSeed)) { const sd = SEED_TICKETS.find(t => t.code === clean(code)); if (sd) return Object.assign(feastDoc(sd.name), { id: sd.code, seed: true }); }
+  return r;
+}
+async function lookup0(code) {
   const c = clean(code); if (!c) return null;
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 7000);
   try {

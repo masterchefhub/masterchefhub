@@ -185,8 +185,12 @@ async function place() {
   const note = (F.test ? '[TEST ORDER from the owner] ' : '') + '[Feast ticket ' + CP.prettyCode(F.code) + (F.name ? ' for ' + F.name : '') + '] ';
   const order = { uid: user.uid, email: (user.email || '').toLowerCase(), name: d.oname, phone: d.ophone, address: d.oaddr, apt: d.oapt, city: d.ocity, zip: d.ozip, notes: (note + d.onotes).slice(0, 900), items, subtotal: 0, fee: 0, tip: 0, total: 0, payment: 'free', alcohol: false, coupon: F.code, status: 'new' };
   try {
+    /* use the code up first, so it can never be used twice */
+    if (!F.test) {
+      try { if (doc.seed) await D.setDoc('coupons', F.code, CP.feastDoc(doc.name, { uses: 1 }), false); else await D.setDoc('coupons', F.code, { uses: (doc.uses || 0) + 1 }, true); }
+      catch (e) { b.disabled = false; b.textContent = 'Place my free order'; err.hidden = false; err.textContent = 'This code was just used, or could not be used up. If you think this is a mistake, contact support@masterchefhub.com.'; return; }
+    }
     const id = await D.newId('orders'); await D.put('orders', id, order);
-    if (!F.test) { try { await D.setDoc('coupons', F.code, { uses: (doc.uses || 0) + 1 }, true); } catch (e) {} }
     try { const nid = await D.newId('notices'); await D.setDoc('notices', nid, { type: 'feast', who: F.name || d.oname, email: order.email, code: F.code, items: items.map(i => i.name), at: Date.now(), test: !!F.test }, false); } catch (e) {}
     sessionStorage.removeItem('mch_feast'); stage = 'done'; window.scrollTo(0, 0);
     app.innerHTML = '<div class="panel done"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Your free order is in</h2><p class="sub" style="margin:8px 0 18px">Thank you for being a member of us. The MasterChefHub kitchen has been notified and is starting your food.</p><a class="btn fill" href="/profile" data-hard>View my orders</a> <a class="btn" href="/" data-hard>Back to home</a></div>';
