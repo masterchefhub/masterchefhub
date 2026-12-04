@@ -1528,3 +1528,6 @@ setTimeout(function () {
     }).catch(function () {});
   } catch (x) {}
 }, 900);
+
+/* one-click dropdowns everywhere */
+try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js'; _dd.defer = true; document.head.appendChild(_dd); } catch (x) {}
