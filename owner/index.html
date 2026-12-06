@@ -532,6 +532,7 @@ setInterval(() => { if (document.getElementById('tabs') && !document.hidden) pol
 setTimeout(pollN, 1500);
 /* printed tickets switch on by themselves the first time the owner opens this page */
 setTimeout(async () => {
+  try { for (const t of CP.SEED_COUPONS) { const e = await CP.lookup(t.code, { noSeed: true }).catch(() => undefined); if (e === null) { await D.setDoc('coupons', t.code, t.doc(), false); try { sessionStorage.removeItem('mch_ow_coupons'); } catch (x) {} toast('Coupon ' + t.code + ' is now live'); } } } catch (e) {}
   try { for (const t of CP.SEED_TICKETS) { const e = await CP.lookup(t.code, { noSeed: true }).catch(() => undefined); if (e === null) { await D.setDoc('coupons', t.code, CP.feastDoc(t.name), false); try { sessionStorage.removeItem('mch_ow_coupons'); } catch (x) {} toast('Ticket for ' + t.name + ' is now live'); } } } catch (e) {}
 }, 2500);
 

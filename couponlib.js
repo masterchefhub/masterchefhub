@@ -75,6 +75,14 @@ export function strongCode() {
 }
 /* tickets already printed: the owner page can switch each one on with one tap */
 export const SEED_TICKETS = [{ code: 'MCHNQ9X2FE4AGJW', name: 'Addie P.' }];
+/* codes made for printed images; the owner panel switches each one on by itself the first time the owner opens it */
+const one = (name, type, value, note) => ({ type, name, value, itemId: '', email: '', picks: 0, drinks: 0, maxUses: 1, uses: 0, expires: 0, active: true, note, createdAt: Date.now() });
+export const SEED_COUPONS = [
+  { code: 'MCHFREE7KQ4', doc: () => one('One free food', 'dish', 0, 'Printed coupon: one free dish') },
+  { code: 'MCHHALF9XT2', doc: () => one('50% off', 'percent', 50, 'Printed coupon: 50% off') },
+  { code: 'MCHCOMBO7KQ4', doc: () => one('Free dish and 50% off', 'combo', 50, 'Printed coupon: one free dish and 50% off the rest') },
+  { code: 'MCHFARDETTE4W7K', doc: () => one('Fardette family', 'dish', 0, 'One-time free food for Miriah and Melanie Fardette') }
+];
 export const feastDoc = (name, extra) => Object.assign({ type: 'feast', name: name || '', value: 0, itemId: '', email: '', picks: 3, drinks: 1, maxUses: 1, uses: 0, expires: 0, active: true, note: 'Feast ticket for ' + (name || ''), createdAt: Date.now() }, extra || {});
 /* head chef extras and the recommended list (the rest of the choices come from the whole menu) */
 /* the three exclusives a Head Chef feast ticket can choose (they live in the menu, in the Member exclusives group) */
