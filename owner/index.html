@@ -269,7 +269,8 @@ views.coupons = async v => {
     const ct = $('#ct');
     const sync = () => {
       const t = ct.value; $('#cvw').hidden = t === 'ship' || t === 'free' || t === 'feast'; $('#cdw').hidden = t !== 'dish';
-      $('#cvl').textContent = t === 'percent' ? 'Percent off (1 to 100)' : t === 'amount' ? 'Dollars off' : 'Highest price covered, in dollars (any-dish only, empty = no limit)';
+      $('#cvl').textContent = t === 'percent' || t === 'combo' ? 'Percent off (1 to 100)' : t === 'amount' ? 'Dollars off' : 'Highest price covered, in dollars (any-dish only, empty = no limit)';
+      if (t === 'combo' && $('#cv').value === '') $('#cv').value = '50';
       if (t === 'dish' && $('#cv').value === '10') $('#cv').value = '';
     };
     ct.onchange = sync; sync();
@@ -282,7 +283,7 @@ views.coupons = async v => {
     };
     $('#cadd').onclick = async () => {
       const t = ct.value, val = Number($('#cv').value) || 0, m = $('#cmsg');
-      if ((t === 'percent' && (val < 1 || val > 100)) || (t === 'amount' && val <= 0)) { m.className = 'msg bad'; m.textContent = 'Check the number.'; return; }
+      if (((t === 'percent' || t === 'combo') && (val < 1 || val > 100)) || (t === 'amount' && val <= 0)) { m.className = 'msg bad'; m.textContent = 'Check the number.'; return; }
       const who = $('#ce').value.trim();
       const d = { name: who, type: t, value: (t === 'ship' || t === 'free' || t === 'feast') ? 0 : val, picks: 3, drinks: 1, itemId: t === 'dish' ? $('#cd').value : '', email: '', maxUses: Math.max(1, Math.floor(Number($('#cm').value) || 1)), expires: $('#cx').value ? new Date($('#cx').value + 'T23:59:59').getTime() : 0, note: $('#cn').value.trim() };
       try { const code = await make(d, $('#cc').value); toast('Created ' + code); cur = ''; show('coupons'); } catch (e) { m.className = 'msg bad'; m.textContent = D.explain(e); }

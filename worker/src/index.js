@@ -73,6 +73,7 @@ export default {
           if (dyn.type === 'percent') off = Math.round(food * Math.min(100, dyn.value) / 100);
           else if (dyn.type === 'amount') off = Math.min(food, Math.round(dyn.value * 100));
           else if (dyn.type === 'ship') shipFree = true;
+          else if (dyn.type === 'combo') { const pool = items.map(i => Number(i.unit) | 0); if (pool.length) { const best = Math.min(food, Math.max(...pool)); off = best + Math.round((food - best) * Math.min(100, dyn.value) / 100); } }
           else if (dyn.type === 'dish') { const pool = items.filter(i => !dyn.itemId || i.id === dyn.itemId).map(i => Number(i.unit) | 0); if (pool.length) { let best = Math.max(...pool); if (!dyn.itemId && dyn.value) best = Math.min(best, Math.round(dyn.value * 100)); off = Math.min(food, best); } }
           if (off) { const c = await stripe(env, 'coupons', { amount_off: String(off), currency: 'usd', duration: 'once', name: 'Coupon ' + code, max_redemptions: '1' }); p['discounts[0][coupon]'] = c.id; }
         }

@@ -4,7 +4,7 @@
  *  dish: one dish free (itemId = that dish, or '' = any one dish up to value dollars)
  *  free: the whole order is free (food, delivery and tax) */
 import * as D from '/data.js';
-export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['dish', 'Free dish'], ['ship', 'Free delivery'], ['free', 'Whole order free'], ['feast', 'Free feast (choose 3 meals and a drink)']];
+export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['dish', 'Free dish'], ['combo', 'One free dish and percent off the rest'], ['ship', 'Free delivery'], ['free', 'Whole order free'], ['feast', 'Free feast (choose 3 meals and a drink)']];
 export const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 export function makeCode(prefix) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return clean((prefix || 'MCH') + s); }
 /* One plain web request to the database (no Firebase start-up), so a code checks in well under a second. */
@@ -50,6 +50,10 @@ export function apply(c, lines, foodC) {
   else if (c.type === 'ship') r.ship = true;
   else if (c.type === 'free') { r.off = foodC; r.ship = true; r.free = true; }
   else if (c.type === 'feast') r.miss = 'This is a feast ticket. Redeem it at masterchefhub.com/coupons';
+  else if (c.type === 'combo') {
+    if (!lines.length) r.miss = 'Add food to your cart first.';
+    else { const best = Math.min(foodC, Math.max.apply(null, lines.map(l => l.unitC))); r.off = best + Math.round((foodC - best) * Math.min(100, v) / 100); }
+  }
   else if (c.type === 'dish') {
     const pool = lines.filter(l => !c.itemId || l.id === c.itemId);
     if (!pool.length) r.miss = c.itemId ? 'Add the free dish to your cart first.' : 'Add a dish to your cart first.';
@@ -59,7 +63,7 @@ export function apply(c, lines, foodC) {
 }
 export const describe = c => {
   const v = Number(c.value) || 0;
-  return c.type === 'percent' ? v + '% off' : c.type === 'amount' ? '$' + v.toFixed(2) + ' off' : c.type === 'ship' ? 'Free delivery' : c.type === 'free' ? 'Whole order free' : c.type === 'feast' ? 'Free feast: ' + (c.picks || 3) + ' meals and a drink' : (c.itemId ? 'Free dish' : 'Any one dish free' + (v ? ' up to $' + v.toFixed(2) : ''));
+  return c.type === 'percent' ? v + '% off' : c.type === 'amount' ? '$' + v.toFixed(2) + ' off' : c.type === 'ship' ? 'Free delivery' : c.type === 'free' ? 'Whole order free' : c.type === 'combo' ? 'One free dish and ' + v + '% off the rest' : c.type === 'feast' ? 'Free feast: ' + (c.picks || 3) + ' meals and a drink' : (c.itemId ? 'Free dish' : 'Any one dish free' + (v ? ' up to $' + v.toFixed(2) : ''));
 };
 
 /* ---------- feast tickets (printed, redeemed at /coupons) ---------- */
