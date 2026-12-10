@@ -72,6 +72,11 @@ service cloud.firestore {
       allow get: if true;
       allow list, write: if isOwner();
     }
+    /* website open/closed switch: anyone can read it, only the owner changes it */
+    match /site/{id} {
+      allow get: if true;
+      allow write: if isOwner();
+    }
     match /notices/{id} {
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['type','who','email','code','items','at','test']);
       allow read, delete: if isOwner();

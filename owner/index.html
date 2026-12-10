@@ -132,7 +132,7 @@ function gate() {
 }
 
 /* ---------- the dashboard ---------- */
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['coupons', 'Coupons and free food'], ['accounts', 'Accounts'], ['staff', 'Staff and roles'], ['stock', 'Stock'], ['chats', 'Chats'], ['messages', 'Messages']];
+const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['coupons', 'Coupons and free food'], ['accounts', 'Accounts'], ['staff', 'Staff and roles'], ['stock', 'Stock'], ['chats', 'Chats'], ['messages', 'Messages'], ['website', 'Website']];
 const views = {};
 function start() {
   app.innerHTML = '<nav class="tabs" id="tabs">' + TABS.map(t => '<button type="button" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</nav><main id="view"></main>';
@@ -499,6 +499,25 @@ views.chats = async v => {
   $('#chl').onclick = e => { const b = e.target.closest('[data-c]'); if (b) open(b.dataset.c); };
   await loadH();
   const t = setInterval(() => { if (cur !== 'chats') { clearInterval(t); if (unsub) try { unsub(); } catch (e) {} return; } if (!document.hidden) loadH(); }, 12000);
+};
+
+/* ---- website open / closed ---- */
+views.website = async v => {
+  let st = {}; try { st = (await D.get('site', 'status')) || {}; } catch (e) {}
+  const draw = () => {
+    const closed = !!st.closed;
+    v.innerHTML = '<h1>Website</h1><p class="sub">Close the website while you work on it. Customers see a black under construction screen. Staff and you can still log in and use the site.</p>' +
+      '<div class="card"><h2>Status: <span class="tag ' + (closed ? 'r' : 'g') + '">' + (closed ? 'CLOSED' : 'OPEN') + '</span></h2>' +
+      '<p class="sub" style="margin:6px 0 14px">' + (closed ? 'Everyone except signed-in staff sees the construction screen right now.' : 'The website is open to everyone.') + (st.at ? ' Last changed ' + new Date(st.at).toLocaleString() + '.' : '') + '</p>' +
+      '<label style="display:block;font-weight:700;margin:6px 0 6px">Message under "Under construction!" (optional)</label><input type="text" id="wm" maxlength="120" placeholder="Come back soon or tomorrow." value="' + esc(st.msg || '') + '">' +
+      '<div class="row" style="margin-top:14px"><button class="btn ' + (closed ? 'fill' : 'red') + '" id="wt" type="button">' + (closed ? 'Open the website' : 'Close the website') + '</button><button class="btn" id="ws" type="button">Save message</button></div>' +
+      '<p class="sub" style="margin-top:14px">Staff means the owner and anyone listed in Staff and roles. They tap "Log in to an authorized staff account" on the construction screen. Changes show up for visitors within about a minute.</p></div>' +
+      '<div class="card"><h2>What visitors see</h2><div style="background:#000;color:#fff;text-align:center;padding:34px 16px"><b style="letter-spacing:.3em">MASTERCHEFHUB</b><p style="font-weight:800;margin-top:16px">Under construction!</p><p style="color:#bbb;margin-top:6px">' + esc(st.msg || 'Come back soon or tomorrow.') + '</p><span style="display:inline-block;margin-top:16px;background:#fff;color:#000;font-weight:800;padding:10px 16px">Log in to an authorized staff account</span></div></div>';
+    const save = async patch => { try { st = Object.assign({}, st, patch, { by: 'owner', at: Date.now() }); await D.setDoc('site', 'status', { closed: !!st.closed, msg: st.msg || '', by: 'owner', at: st.at }, false); toast(patch.closed === undefined ? 'Message saved' : (st.closed ? 'Website closed' : 'Website open')); draw(); } catch (e) { toast(D.explain(e)); } };
+    $('#wt').onclick = () => { if (!closed && !confirm('Close the website for all customers?')) return; save({ closed: !closed, msg: $('#wm').value.trim() }); };
+    $('#ws').onclick = () => save({ msg: $('#wm').value.trim() });
+  };
+  draw();
 };
 
 /* ---- messages ---- */
