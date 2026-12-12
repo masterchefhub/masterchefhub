@@ -475,8 +475,8 @@ a,button{-webkit-tap-highlight-color:transparent}
 /* ============ NIGHT MODE (whole page is flipped dark; photos, video and dark panels keep their real colors) ============ */
 html.dark{color-scheme:dark;filter:invert(1) hue-rotate(180deg);background:#fff}
 html.dark :is(img,video,canvas,iframe,picture,[style*="background-image"],.cthumb,.mimg,.cz-bg,.vthumb){filter:invert(1) hue-rotate(180deg)}
-html.dark :is(.sidebar,.hero,.mchp,.mchn-wrap,.chd,#mchClosed,#mchGuard,.mch-pts){filter:invert(1) hue-rotate(180deg)}
-html.dark :is(.sidebar,.hero,.mchp,.mchn-wrap,.chd,#mchClosed,#mchGuard) :is(img,video,canvas,iframe,picture,[style*="background-image"],.cthumb,.mimg){filter:none}
+html.dark :is(.sidebar,.hero,.cta,.mchp,.mchn-wrap,.chd,#mchClosed,#mchGuard,.mch-pts){filter:invert(1) hue-rotate(180deg)}
+html.dark :is(.sidebar,.hero,.cta,.mchp,.mchn-wrap,.chd,#mchClosed,#mchGuard) :is(img,video,canvas,iframe,picture,[style*="background-image"],.cthumb,.mimg){filter:none}
 html.dark .mch-pts{filter:none}
 
 /* ============ PROFILE / SETTINGS GLASS ============ */
