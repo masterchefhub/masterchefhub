@@ -29,7 +29,7 @@
     var pill = box.querySelector('.mch-pts'), num = pill.querySelector('b');
     function show(n) { var old = +num.dataset.v || 0; num.dataset.v = n; pill.hidden = false; var t0 = performance.now(), d = 700; (function f(t) { var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); num.textContent = Math.round(old + (n - old) * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(f); })(t0); }
     var u = null; try { u = JSON.parse(LS.getItem('mch_user') || 'null'); } catch (e) {}
-    if (!u || !u.email) { pill.href = '/login?next=/points'; num.textContent = 'Get'; num.dataset.v = 0; pill.classList.add('out'); return; }
+    if (!u || !u.email) { pill.href = '/login?next=/points'; num.textContent = '0'; num.dataset.v = 0; pill.classList.add('out'); return; }
     var c = 0; try { c = Number(JSON.parse(LS.getItem('mch_points') || '0')) || 0; } catch (e) {}
     show(c);
     import('/data.js').then(function (D) { return D.whenUser().then(function (cu) { if (!cu || !cu.email) return; return D.get('points', cu.email.toLowerCase()).then(function (p) { var b = (p && p.balance) || 0; try { LS.setItem('mch_points', JSON.stringify(b)); } catch (e) {} show(b); }); }); }).catch(function () {});

@@ -356,7 +356,7 @@ button,input{font-family:inherit}
 
 <noscript><p style="text-align:center;padding:20px">Please turn on JavaScript to log in.</p></noscript>
 
-<script src="/site.js?v=12"></script>
+<script src="/site.js?v=13"></script>
 <script>
 (function(){
 'use strict';
@@ -480,7 +480,7 @@ function paintSigned(u){
 function startRedirect(){
   const r=$('#redir'); r.hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ r.firstElementChild.style.width='100%'; }));
-  setTimeout(()=>{ if(view==='signed') location.assign(NEXT); },1700);
+  setTimeout(()=>{ if(view==='signed') location.assign(NEXT); },5000);
 }
 /* ---------- data saving (Firestore: users/{uid}) ---------- */
 function mySettings(){ try{ return JSON.parse(JSON.stringify(window.MCH&&MCH.settings?MCH.settings:{})); }catch(e){ return {}; } }
@@ -517,7 +517,7 @@ function success(user,title,message,extra){
 
 /* ---------- views / modes ---------- */
 function showView(v){
-  try{ if(v==='signed'&&window.MCHLoader&&MCHLoader.auth) MCHLoader.auth('Logging in'); }catch(e){}
+  try{ if(v==='signed'&&window.MCHLoader&&MCHLoader.auth) MCHLoader.auth('Logging in',5200); }catch(e){}
   view=v;
   $('#v-auth').hidden=v!=='auth'; $('#v-forgot').hidden=v!=='forgot'; $('#v-setpw').hidden=v!=='setpw'; $('#v-signed').hidden=v!=='signed';
   if(v==='forgot'){ $('#femail').value=$('#email').value; setTimeout(()=>$('#femail').focus(),50); }
@@ -729,7 +729,7 @@ $('#spOut').addEventListener('click',async()=>{ pwUser=null; await doSignOut(tru
 
 /* ---------- signed-in actions ---------- */
 async function doSignOut(silent){
-  var _lo=null; try{ if(!silent&&window.MCHLoader&&MCHLoader.auth) _lo=MCHLoader.auth('Logging out',1500); }catch(e){}
+  var _lo=null; try{ if(!silent&&window.MCHLoader&&MCHLoader.auth) _lo=MCHLoader.auth('Logging out',5000); }catch(e){}
   await saveSettingsNow();
   try{ if(auth&&fb) await fb.signOut(auth); }catch(e){}
   try{ localStorage.removeItem('mch_user'); }catch(e){}
