@@ -465,13 +465,12 @@ h1,h2{letter-spacing:-.025em}
 .ccard.rv.rv-in,.mi.rv.rv-in{transition:opacity .7s cubic-bezier(.2,.8,.2,1) var(--rd,0ms),transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
 .mch-rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(1);opacity:0}}
-.logo-mark{animation:float 5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .phead h1,.hero h1{background-size:200% 100%}
 .cthumb{overflow:hidden}.cthumb img,.mimg img{transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .ccard:hover .cthumb img,.mi:hover .mimg img{transform:scale(1.07)}
 a,button{-webkit-tap-highlight-color:transparent}
-@media(prefers-reduced-motion:reduce){.main,.rv{animation:none;transition:none;opacity:1;transform:none}.mch-pts img,.logo-mark{animation:none}}
+@media(prefers-reduced-motion:reduce){.main,.rv{animation:none;transition:none;opacity:1;transform:none}.mch-pts img{animation:none}}
 
 /* ============ NIGHT MODE (whole page is flipped dark; photos, video and dark panels keep their real colors) ============ */
 html.dark{color-scheme:dark;filter:invert(1) hue-rotate(180deg);background:#fff}
@@ -517,3 +516,8 @@ html.dark .mch-pts i{background:#000;color:#fff}
 .mchp.min{filter:drop-shadow(0 12px 30px rgba(0,0,0,.5))}
 #cbar{background:linear-gradient(180deg,#2c2c31,#0a0a0a) !important;color:#fff !important;border:1px solid rgba(255,255,255,.18) !important}
 @media(max-width:960px){.mchp{bottom:max(14px,env(safe-area-inset-bottom)) !important}}
+
+/* footer text always readable */
+footer,footer p,footer li,footer a,footer h5,footer .copy,footer .logo-text{color:#0a0a0a}
+footer h5,footer .copy,footer .logo-text small{color:#6b6b6b}
+footer .logo-mark{background:#0a0a0a;color:#fff}
