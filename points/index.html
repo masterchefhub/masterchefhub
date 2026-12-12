@@ -327,9 +327,8 @@ const draw = () => {
     '<div class="psec">Add points</div><div class="box"><b>Have a points code?</b><div class="rd" style="margin-top:10px"><input id="pcode" placeholder="Enter your code" maxlength="40" autocomplete="off" autocapitalize="characters"><button type="button" id="pgo">Add points</button></div><div class="msg" id="pmsg"></div></div>' +
     '<div class="psec">Buy points</div><div class="pks">' + pk + '</div><p style="color:#777;margin-top:10px;font-size:.88rem">Buying points with a card opens soon. Until then, get points from codes.</p>' +
     (open.length ? '<div class="psec">Your reward codes</div><div class="box">' + open.map(c => '<div class="code"><span>' + esc(c.id) + ' <small style="font-family:Inter,sans-serif;letter-spacing:0;color:#666">' + esc(c.name || '') + '</small></span><button type="button" data-cp="' + esc(c.id) + '">Copy</button></div>').join('') + '<p style="color:#777;margin-top:10px;font-size:.88rem">Type the code in at checkout, in your cart.</p></div>' : '') +
-    '<div class="psec">Spend your points</div><div class="gr">' + rw + '</div><div id="pnew"></div>' +
     '<div class="psec">Membership with points</div><div class="gr">' + mm + '</div>' +
-    '<div class="psec">Pay for your order</div><div class="box">At checkout, pick <b>Pay with MCH Points</b> to pay for a whole order with your points. 1 point is 1 cent.<br><a href="/food" style="display:inline-block;margin-top:12px;background:#0a0a0a;color:#fff;padding:12px 22px;font-weight:800">Order food</a></div>' +
+    '<div class="psec">Pay for your order</div><div class="box">At checkout, pick <b>Pay with MCH Points</b> to pay for a whole order with your points. 225 points = $1.<br><a href="/food" style="display:inline-block;margin-top:12px;background:#0a0a0a;color:#fff;padding:12px 22px;font-weight:800">Order food</a></div>' +
     '<div class="psec">History</div><div class="box">' + (hist || '<span style="color:#777">Nothing yet. Add points with a code to start.</span>') + '</div>';
 };
 const say = (t, k) => { const m = $('#pmsg'); if (m) { m.textContent = t; m.className = 'msg ' + (k || ''); } };
