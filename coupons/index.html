@@ -215,6 +215,7 @@ footer ul a:hover{text-decoration:underline}
     <li><a href="/coupons" class="active"><svg class="ico"><use href="#i-star"/></svg>Coupons</a></li>
     <li><a href="/orders"><svg class="ico"><use href="#i-truck"/></svg>My orders</a></li>
     <li><a href="/chat"><svg class="ico"><use href="#i-mail"/></svg>Chat<span class="chatdot" hidden></span></a></li>
+    <li><a href="/points"><img src="/img/points.svg" alt="" width="20" height="20" style="flex:none">MCH Points</a></li>
   </ul>
   <div class="nav-label">Company</div>
   <ul class="menu">
@@ -300,7 +301,7 @@ const $ = s => document.querySelector(s), m = $('#cpm');
 const say = (t, k) => { m.textContent = t; m.className = 'cpmsg ' + (k || ''); };
 const q = new URLSearchParams(location.search).get('code'); if (q) $('#cpc').value = CP.prettyCode(q);
 const cached = () => { try { return JSON.parse(localStorage.getItem('mch_user') || 'null'); } catch (e) { return null; } };
-const why = er => er && er.code === 'permission-denied' ? 'The coupon system is not switched on yet. Owner: publish the new firestore.rules in Firebase.' : er && er.code === 'mch/timeout' ? 'The connection is slow. Tap Redeem again.' : 'Could not check the code. Tap Redeem again.';
+const why = er => er && er.mch ? er.message : er && er.code === 'permission-denied' ? 'The coupon system is not switched on yet. Owner: publish the new firestore.rules in Firebase.' : er && er.code === 'mch/timeout' ? 'The connection is slow. Tap Redeem again.' : 'Could not check the code. Tap Redeem again.';
 $('#cpf').addEventListener('submit', async e => {
   e.preventDefault();
   const code = CP.clean($('#cpc').value), b = $('#cpb'); $('#cpl').hidden = true;
@@ -315,6 +316,10 @@ $('#cpf').addEventListener('submit', async e => {
     if (!c) { say('That code is not valid. Check it and try again.', 'bad'); b.disabled = false; return; }
     const pr = test ? '' : CP.problem(c, me.email);
     if (pr) { say(pr, 'bad'); b.disabled = false; return; }
+    if (c.type === 'points') {
+      const PL = await import('/pointslib.js'); const nb = await PL.redeem(String(me.email).toLowerCase(), c);
+      say('+' + PL.fmt(c.value) + ' MCH Points added. Your balance is ' + PL.fmt(nb) + '. Opening your points...', 'good'); setTimeout(() => { location.href = '/points'; }, 1500); return;
+    }
     if (c.type !== 'feast') { say('That is a checkout coupon. Type it in at checkout, in your cart.', 'bad'); b.disabled = false; return; }
     sessionStorage.setItem('mch_feast', JSON.stringify({ code, name: c.name || '', picks: c.picks || 3, drinks: c.drinks || 1, test, uses: c.uses || 0, seed: !!c.seed, t: Date.now() }));
     say('Code accepted.', 'good');

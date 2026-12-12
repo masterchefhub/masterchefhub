@@ -6,6 +6,27 @@ service cloud.firestore {
         && request.auth.token.email.lower() == 'chrisw81114@gmail.com'
         && request.auth.token.email_verified == true;
     }
+    function me(email) { return request.auth != null && request.auth.token.email.lower() == email; }
+    function pdoc(email) { return /databases/$(database)/documents/points/$(email); }
+    /* what each reward costs in MCH Points (the website shows the same prices) */
+    function rewardCost(c) {
+      return (c.type == 'ship' && c.value == 0) ? 400
+        : (c.type == 'amount' && c.value == 5) ? 500
+        : (c.type == 'amount' && c.value == 10) ? 900
+        : (c.type == 'percent' && c.value == 15) ? 1200
+        : (c.type == 'percent' && c.value == 25) ? 2000 : 0;
+    }
+    function memberCost(plan) {
+      return plan == 'sous-chef' ? 1500 : plan == 'head-chef' ? 2500 : plan == 'executive-chef' ? 4000 : 0;
+    }
+    /* a points coupon was used in the same save, and the balance went up by exactly its value */
+    function earnCoupon(code, oldBal, newBal) {
+      return get(/databases/$(database)/documents/coupons/$(code)).data.type == 'points'
+        && get(/databases/$(database)/documents/coupons/$(code)).data.active == true
+        && newBal == oldBal + get(/databases/$(database)/documents/coupons/$(code)).data.value
+        && getAfter(/databases/$(database)/documents/coupons/$(code)).data.uses == get(/databases/$(database)/documents/coupons/$(code)).data.uses + 1
+        && (get(/databases/$(database)/documents/coupons/$(code)).data.email == '' || get(/databases/$(database)/documents/coupons/$(code)).data.email == request.auth.token.email.lower());
+    }
     function banned() {
       return request.auth != null && exists(/databases/$(database)/documents/flags/$(request.auth.token.email.lower()))
         && get(/databases/$(database)/documents/flags/$(request.auth.token.email.lower())).data.banned == true;
@@ -37,6 +58,14 @@ service cloud.firestore {
       /* printed tickets switch on by themselves the first time someone redeems them (and are used up right then) */
       allow create: if request.auth != null && code in ['MCHNQ9X2FE4AGJW']
         && request.resource.data.type == 'feast' && request.resource.data.maxUses == 1 && request.resource.data.uses == 1 && request.resource.data.active == true;
+      /* a customer turns MCH Points into a single use coupon in their own name; the points are taken in the same save */
+      allow create: if request.auth != null && !banned()
+        && code.matches('PTS[A-Z0-9]{10}')
+        && request.resource.data.keys().hasOnly(['type','name','value','itemId','email','picks','drinks','maxUses','uses','expires','active','note','createdAt'])
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.maxUses == 1 && request.resource.data.uses == 0 && request.resource.data.active == true
+        && rewardCost(request.resource.data) > 0
+        && getAfter(pdoc(request.auth.token.email.lower())).data.balance == get(pdoc(request.auth.token.email.lower())).data.balance - rewardCost(request.resource.data);
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
         && request.resource.data.uses == resource.data.uses + 1
@@ -51,6 +80,13 @@ service cloud.firestore {
     match /members/{email} {
       allow read: if request.auth != null && (request.auth.token.email.lower() == email || isOwner());
       allow write: if isOwner();
+      /* a customer buys membership time with MCH Points (31 days at most); the points are taken in the same save */
+      allow create, update: if me(email) && !banned()
+        && request.resource.data.keys().hasOnly(['email','plan','until','by'])
+        && request.resource.data.by == 'points'
+        && memberCost(request.resource.data.plan) > 0
+        && request.resource.data.until is number && request.resource.data.until <= request.time.toMillis() + 32 * 86400000
+        && getAfter(pdoc(email)).data.balance == get(pdoc(email)).data.balance - memberCost(request.resource.data.plan);
     }
     /* chat: a customer talks with the owner in chats/{their uid}; the owner can read and answer every chat */
     match /chats/{uid} {
@@ -77,6 +113,32 @@ service cloud.firestore {
       allow get: if true;
       allow write: if isOwner();
     }
+    /* MCH Points: you can only lower your own balance (spending) or raise it by redeeming a points coupon; the owner can change anything */
+    match /points/{email} {
+      allow read: if me(email) || isOwner();
+      allow write: if isOwner();
+      allow create: if me(email) && !banned()
+        && request.resource.data.keys().hasOnly(['balance','earned','spent','codes','log','updatedAt'])
+        && request.resource.data.codes.size() == 1 && request.resource.data.spent == 0
+        && request.resource.data.earned == request.resource.data.balance
+        && earnCoupon(request.resource.data.codes[0], 0, request.resource.data.balance);
+      allow update: if me(email) && !banned() && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','spent','log','updatedAt'])
+          && request.resource.data.balance < resource.data.balance && request.resource.data.balance >= 0
+          && request.resource.data.spent == resource.data.spent + (resource.data.balance - request.resource.data.balance))
+        ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','earned','codes','log','updatedAt'])
+          && request.resource.data.codes.size() == resource.data.codes.size() + 1
+          && request.resource.data.codes.hasAll(resource.data.codes)
+          && !(request.resource.data.codes[request.resource.data.codes.size() - 1] in resource.data.codes)
+          && request.resource.data.earned == resource.data.earned + (request.resource.data.balance - resource.data.balance)
+          && earnCoupon(request.resource.data.codes[request.resource.data.codes.size() - 1], resource.data.balance, request.resource.data.balance)));
+    }
+    /* accounts the owner lets through the construction screen */
+    match /siteaccess/{email} {
+      allow get: if request.auth != null && request.auth.token.email.lower() == email;
+      allow read, write: if isOwner();
+    }
     match /notices/{id} {
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['type','who','email','code','items','at','test']);
       allow read, delete: if isOwner();
@@ -90,11 +152,13 @@ service cloud.firestore {
         && !(exists(/databases/$(database)/documents/flags/$(request.auth.token.email.lower())) && get(/databases/$(database)/documents/flags/$(request.auth.token.email.lower())).data.banned == true)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'new'
-        && request.resource.data.payment in ['stripe','cash_on_delivery','free']
-        && request.resource.data.keys().hasOnly(['uid','email','name','phone','address','apt','city','zip','notes','items','subtotal','fee','tip','total','payment','alcohol','coupon','status','lat','lon','createdAt','by'])
+        && request.resource.data.payment in ['stripe','cash_on_delivery','free','points']
+        && request.resource.data.keys().hasOnly(['uid','email','name','phone','address','apt','city','zip','notes','items','subtotal','fee','tip','total','payment','alcohol','coupon','status','lat','lon','createdAt','by','pointsUsed'])
         && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 40
         && request.resource.data.total is number && request.resource.data.total < 5000
-        && (request.resource.data.total > 0 || request.resource.data.payment == 'free')
+        && (request.resource.data.total > 0 || request.resource.data.payment in ['free','points'])
+        && (request.resource.data.payment != 'points' || (request.resource.data.total == 0 && request.resource.data.pointsUsed is number && request.resource.data.pointsUsed > 0 && request.resource.data.pointsUsed < 500000
+          && getAfter(pdoc(request.auth.token.email.lower())).data.balance == get(pdoc(request.auth.token.email.lower())).data.balance - request.resource.data.pointsUsed))
         && request.resource.data.address is string && request.resource.data.address.size() < 200
         && request.resource.data.name is string && request.resource.data.name.size() < 120;
       allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isOwner());

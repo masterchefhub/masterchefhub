@@ -213,7 +213,7 @@ views.orders = async v => {
   const f = $('#of').value, list = rows.filter(o => !f || (o.status || 'new') === f);
   ol.innerHTML = list.length ? list.map(o => {
     const st = o.status || 'new';
-    return '<div class="ord" data-id="' + esc(o.id) + '"><header><div><b>' + esc(o.name || 'Customer') + '</b> <span class="tag ' + (st === 'new' ? 'r' : st === 'delivered' ? 'g' : 'k') + '">' + esc(STAT[st] || st) + '</span>' + (o.payment === 'free' ? ' <span class="tag y">Free order</span>' : '') + (o.coupon ? ' <span class="tag">' + esc(o.coupon) + '</span>' : '') + '<br><small style="color:#6b6b6b">' + esc(when(o.createdAt)) + ' &middot; code ' + esc(String(o.id).slice(-6).toUpperCase()) + '</small></div><b>' + money(o.total) + '</b></header>' +
+    return '<div class="ord" data-id="' + esc(o.id) + '"><header><div><b>' + esc(o.name || 'Customer') + '</b> <span class="tag ' + (st === 'new' ? 'r' : st === 'delivered' ? 'g' : 'k') + '">' + esc(STAT[st] || st) + '</span>' + (o.payment === 'free' ? ' <span class="tag y">Free order</span>' : '') + (o.payment === 'points' ? ' <span class="tag y">Paid with ' + (Number(o.pointsUsed) || 0).toLocaleString() + ' points</span>' : '') + (o.coupon ? ' <span class="tag">' + esc(o.coupon) + '</span>' : '') + '<br><small style="color:#6b6b6b">' + esc(when(o.createdAt)) + ' &middot; code ' + esc(String(o.id).slice(-6).toUpperCase()) + '</small></div><b>' + money(o.total) + '</b></header>' +
       '<div style="font-size:.86rem">' + esc(o.address || '') + (o.apt ? ', ' + esc(o.apt) : '') + ', ' + esc(o.city || '') + ' ' + esc(o.zip || '') + '<br>' + esc(o.phone || '') + ' &middot; ' + esc(o.email || '') + '</div>' +
       '<ul>' + (o.items || []).map(i => '<li>' + esc(i.qty) + ' x ' + esc(i.name) + (i.fresh ? ' (fresh)' : '') + (i.options && i.options.length ? ' <small style="color:#6b6b6b">' + esc(i.options.join(' | ')) + '</small>' : '') + '</li>').join('') + '</ul>' +
       (o.notes ? '<p style="font-size:.84rem;background:#f2f2f2;padding:8px 10px;margin-bottom:10px">' + esc(o.notes) + '</p>' : '') +
@@ -292,6 +292,7 @@ views.coupons = async v => {
       const m = $('#cmsg'), who = $('#ce').value.trim();
       try { const code = await make({ type: 'free', value: 0, itemId: '', email: '', name: who, maxUses: 1, expires: 0, note: 'Free order' + (who ? ' for ' + who : '') }, ''); try { await navigator.clipboard.writeText(code); } catch (x) {} toast('Created ' + code + ' (copied)'); cur = ''; show('coupons'); } catch (e) { m.className = 'msg bad'; m.textContent = D.explain(e); }
     };
+    { let dz = document.getElementById('cdz'); if (!dz) { dz = document.createElement('div'); dz.id = 'cdz'; dz.style.marginTop = '16px'; v.appendChild(dz); } import('/couponart.js').then(m => m.mount(dz, rows, { D, esc, toast })).catch(() => {}); }
     /* tickets: printed seeds (switch on with one tap) and made ones */
     const feasts = rows.filter(c => c.type === 'feast');
     const seeds = CP.SEED_TICKETS.filter(t => !rows.some(r => r.id === t.code));
@@ -407,6 +408,7 @@ views.accounts = async v => {
           '<h3>Warn</h3><div class="row"><input type="text" class="wmsg" maxlength="200" placeholder="Warning message they will see"><button class="btn" data-a="warn" type="button">Send warning</button></div>' +
           (w ? '<small style="color:#6b6b6b">' + f.warnings.map(x => esc(x.msg) + ' (' + esc(when(x.t)) + ')').join('<br>') + '</small><div class="row" style="margin-top:6px"><button class="btn sm" data-a="clearw" type="button">Clear warnings</button></div>' : '') +
           '<h3>Ban</h3><div class="row"><input type="text" class="bmsg" maxlength="160" placeholder="Reason (they will see it)" value="' + esc(f && f.reason || '') + '">' + (f && f.banned ? '<button class="btn" data-a="unban" type="button">Remove ban</button>' : '<button class="btn red" data-a="ban" type="button">Ban account</button>') + '</div>' +
+          '<h3>MCH Points</h3><div class="ptbox"><span class="sub">Loading points...</span></div>' +
           '<h3>IP address</h3><div class="row"><span style="font-weight:700">' + esc((u && u.ip) || 'Not seen yet (shows after their next visit)') + '</span>' + (u && u.ip ? (ipb(u.ip) ? '<button class="btn" data-a="unip" data-ip="' + esc(u.ip) + '" type="button">Unblock this IP</button>' : '<button class="btn red" data-a="banip" data-ip="' + esc(u.ip) + '" type="button">Block this IP</button>') : '') + '</div><small style="color:#6b6b6b">Blocks everyone on that network address, signed in or not. Shared Wi-Fi and phones can share one address, and a VPN gets around it.</small>' +
           '<h3>Gift</h3><div class="row"><select class="gsel"><option value="free">Free order</option><option value="ship">Free delivery</option><option value="p20">20% off</option>' + MENU.slice().sort((a, b) => a.name.localeCompare(b.name)).map(d => '<option value="d:' + esc(d.id) + '">Free ' + esc(d.name) + '</option>').join('') + '</select><button class="btn" data-a="gift" type="button">Give to this account</button></div><div class="msg gm"></div>' +
           '</div></td></tr>';
@@ -425,9 +427,14 @@ views.accounts = async v => {
     };
     $('#ipc').onclick = async e => { const b = e.target.closest('[data-ipu]'); if (!b) return; try { await D.remove('ipbans', b.dataset.ipu); toast('IP unblocked'); await refresh(); render({ users, staff, flags, roles, members, ipbans }); } catch (er) { toast(D.explain(er)); } };
     const refresh = async () => { try { sessionStorage.removeItem('mch_ow_accounts'); } catch (x) {} const d = await load(); flags.splice(0, flags.length, ...d.flags); staff.splice(0, staff.length, ...d.staff); members.splice(0, members.length, ...d.members); ipbans.splice(0, ipbans.length, ...(d.ipbans || [])); draw(); };
+    const fillPts = async () => {
+      const pb = v.querySelector('.ptbox'); if (!pb) return; const em = pb.closest('.mng').dataset.e; let p = null;
+      try { p = await D.get('points', em); } catch (e) {}
+      pb.innerHTML = '<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><img src="/img/points.svg" width="28" height="28" alt=""><b style="font-size:1.2rem">' + ((p && p.balance) || 0).toLocaleString() + ' points</b><input type="number" class="pamt" min="1" placeholder="How many" style="width:130px"><button class="btn sm fill" data-a="ptadd" type="button">Give</button><button class="btn sm" data-a="ptsub" type="button">Take away</button></div>';
+    };
     $('#ab').onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.m) { const em = b.closest('tr').dataset.e; open = open === em ? '' : em; draw(); return; }
+      if (b.dataset.m) { const em = b.closest('tr').dataset.e; open = open === em ? '' : em; draw(); fillPts(); return; }
       const box = b.closest('.mng'); if (!box) return; const em = box.dataset.e, a = b.dataset.a, u = users.find(x => String(x.email || '').toLowerCase() === em), f = fl(em) || {};
       b.disabled = true;
       try {
@@ -447,6 +454,11 @@ views.accounts = async v => {
         else if (a === 'ban' || a === 'unban') {
           if (a === 'ban' && em === D.OWNER.toLowerCase()) { toast('You cannot ban the owner'); b.disabled = false; return; }
           await D.setDoc('flags', em, { email: em, banned: a === 'ban', reason: a === 'ban' ? box.querySelector('.bmsg').value.trim() : '', warnings: f.warnings || [], updated: Date.now() }, true); toast(a === 'ban' ? 'Account banned' : 'Ban removed');
+        } else if (a === 'ptadd' || a === 'ptsub') {
+          const n = Math.floor(Number(box.querySelector('.pamt').value)); if (!(n > 0)) { toast('Type how many points'); b.disabled = false; return; }
+          const cur = (await D.get('points', em)) || { balance: 0, earned: 0, spent: 0, codes: [], log: [] }, nb = Math.max(0, (cur.balance || 0) + (a === 'ptadd' ? n : -n)), dl = nb - (cur.balance || 0);
+          await D.setDoc('points', em, { balance: nb, earned: (cur.earned || 0) + (dl > 0 ? dl : 0), spent: cur.spent || 0, codes: cur.codes || [], log: [{ d: dl, w: dl > 0 ? 'Gift from MasterChefHub' : 'Removed by MasterChefHub', t: Date.now() }].concat(cur.log || []).slice(0, 20), updatedAt: Date.now() }, true);
+          toast(a === 'ptadd' ? n.toLocaleString() + ' points given' : n.toLocaleString() + ' points taken away'); b.disabled = false; await fillPts(); return;
         } else if (a === 'banip' || a === 'unip') {
           const ip = b.dataset.ip, mine = await D.myIp().catch(() => '');
           if (a === 'banip' && ip === mine) { toast('That is your own IP, not blocked'); b.disabled = false; return; }
@@ -503,19 +515,50 @@ views.chats = async v => {
 
 /* ---- website open / closed ---- */
 views.website = async v => {
-  let st = {}; try { st = (await D.get('site', 'status')) || {}; } catch (e) {}
+  let st = {}, acc = [], staff = [];
+  try { st = (await D.get('site', 'status')) || {}; } catch (e) {}
+  try { acc = await D.listAll('siteaccess', 300); } catch (e) {}
+  try { staff = await D.listAll('staff', 300); } catch (e) {}
+  const F = { title: 'MASTERCHEFHUB', headline: 'Under construction!', msg: 'Come back soon or tomorrow.', btn: 'Log in to an authorized staff account', eta: '', theme: 'black', logo: true, showBtn: true };
+  const cur = () => Object.assign({}, F, st);
+  const preview = c => {
+    const w = c.theme === 'white', fg = w ? '#000' : '#fff', bg = w ? '#fff' : '#000', mu = w ? '#555' : '#bbb';
+    const hat = c.logo === false ? '' : '<svg viewBox="0 0 64 64" width="64" height="64"><g fill="' + fg + '"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g><path d="M26 33.5v9M38 33.5v9" stroke="' + bg + '" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    return '<div style="background:' + bg + ';color:' + fg + ';text-align:center;padding:34px 16px;border:2px solid #0a0a0a">' + hat + '<div style="letter-spacing:.3em;font-weight:800;margin-top:12px">' + esc(c.title) + '</div><p style="font-weight:800;margin-top:14px;font-size:1.15rem">' + esc(c.headline) + '</p><p style="color:' + mu + ';margin-top:6px">' + esc(c.msg) + '</p>' + (c.eta ? '<p style="color:' + mu + ';font-weight:700;margin-top:6px;font-size:.9rem">' + esc(c.eta) + '</p>' : '') + (c.showBtn === false ? '' : '<span style="display:inline-block;margin-top:16px;background:' + fg + ';color:' + bg + ';font-weight:800;padding:10px 16px">' + esc(c.btn) + '</span>') + '</div>';
+  };
+  const lab = 'display:block;font-weight:700;margin:12px 0 6px';
   const draw = () => {
-    const closed = !!st.closed;
-    v.innerHTML = '<h1>Website</h1><p class="sub">Close the website while you work on it. Customers see a black under construction screen. Staff and you can still log in and use the site.</p>' +
+    const c = cur(), closed = !!st.closed, got = new Set(acc.map(x => x.id));
+    const staffRows = staff.filter(s => s.id).map(s => '<label style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e4e4e1"><input type="checkbox" data-sa="' + esc(s.id) + '"' + (got.has(s.id) ? ' checked' : '') + '><span><b>' + esc(s.name || s.id) + '</b><br><small style="color:#6b6b6b">' + esc(s.id) + '</small></span></label>').join('');
+    const extra = acc.filter(x => !staff.some(s => s.id === x.id)).map(x => '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid #e4e4e1"><span>' + esc(x.id) + '</span><button class="btn sm" data-sr="' + esc(x.id) + '" type="button">Remove</button></div>').join('');
+    v.innerHTML = '<h1>Website</h1><p class="sub">Close the website while you work on it. Everyone sees the construction screen, even logged in members. Only you and the staff you pick below can still use the site.</p>' +
       '<div class="card"><h2>Status: <span class="tag ' + (closed ? 'r' : 'g') + '">' + (closed ? 'CLOSED' : 'OPEN') + '</span></h2>' +
-      '<p class="sub" style="margin:6px 0 14px">' + (closed ? 'Everyone except signed-in staff sees the construction screen right now.' : 'The website is open to everyone.') + (st.at ? ' Last changed ' + new Date(st.at).toLocaleString() + '.' : '') + '</p>' +
-      '<label style="display:block;font-weight:700;margin:6px 0 6px">Message under "Under construction!" (optional)</label><input type="text" id="wm" maxlength="120" placeholder="Come back soon or tomorrow." value="' + esc(st.msg || '') + '">' +
-      '<div class="row" style="margin-top:14px"><button class="btn ' + (closed ? 'fill' : 'red') + '" id="wt" type="button">' + (closed ? 'Open the website' : 'Close the website') + '</button><button class="btn" id="ws" type="button">Save message</button></div>' +
-      '<p class="sub" style="margin-top:14px">Staff means the owner and anyone listed in Staff and roles. They tap "Log in to an authorized staff account" on the construction screen. Changes show up for visitors within about a minute.</p></div>' +
-      '<div class="card"><h2>What visitors see</h2><div style="background:#000;color:#fff;text-align:center;padding:34px 16px"><b style="letter-spacing:.3em">MASTERCHEFHUB</b><p style="font-weight:800;margin-top:16px">Under construction!</p><p style="color:#bbb;margin-top:6px">' + esc(st.msg || 'Come back soon or tomorrow.') + '</p><span style="display:inline-block;margin-top:16px;background:#fff;color:#000;font-weight:800;padding:10px 16px">Log in to an authorized staff account</span></div></div>';
-    const save = async patch => { try { st = Object.assign({}, st, patch, { by: 'owner', at: Date.now() }); await D.setDoc('site', 'status', { closed: !!st.closed, msg: st.msg || '', by: 'owner', at: st.at }, false); toast(patch.closed === undefined ? 'Message saved' : (st.closed ? 'Website closed' : 'Website open')); draw(); } catch (e) { toast(D.explain(e)); } };
-    $('#wt').onclick = () => { if (!closed && !confirm('Close the website for all customers?')) return; save({ closed: !closed, msg: $('#wm').value.trim() }); };
-    $('#ws').onclick = () => save({ msg: $('#wm').value.trim() });
+      '<p class="sub" style="margin:6px 0 14px">' + (closed ? 'Everyone except you and the staff you picked sees the construction screen.' : 'The website is open to everyone.') + (st.at ? ' Last changed ' + new Date(st.at).toLocaleString() + '.' : '') + '</p>' +
+      '<button class="btn ' + (closed ? 'fill' : 'red') + '" id="wt" type="button">' + (closed ? 'Open the website' : 'Close the website') + '</button></div>' +
+      '<div class="card"><h2>Construction screen</h2><div class="grid2">' +
+      '<div><label style="' + lab + '">Name at the top</label><input type="text" id="e-title" maxlength="40" value="' + esc(c.title) + '"></div>' +
+      '<div><label style="' + lab + '">Big message</label><input type="text" id="e-headline" maxlength="60" value="' + esc(c.headline) + '"></div>' +
+      '<div><label style="' + lab + '">Small message</label><input type="text" id="e-msg" maxlength="140" value="' + esc(c.msg) + '"></div>' +
+      '<div><label style="' + lab + '">Back at (optional, like Tomorrow 9 AM)</label><input type="text" id="e-eta" maxlength="60" value="' + esc(c.eta) + '"></div>' +
+      '<div><label style="' + lab + '">Button words</label><input type="text" id="e-btn" maxlength="60" value="' + esc(c.btn) + '"></div>' +
+      '<div><label style="' + lab + '">Colors</label><select id="e-theme"><option value="black"' + (c.theme === 'black' ? ' selected' : '') + '>Black screen, white text</option><option value="white"' + (c.theme === 'white' ? ' selected' : '') + '>White screen, black text</option></select></div></div>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="e-logo"' + (c.logo !== false ? ' checked' : '') + '> Show the chef hat logo</label>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="e-btnon"' + (c.showBtn !== false ? ' checked' : '') + '> Show the staff log in button</label>' +
+      '<div class="row" style="margin-top:16px"><button class="btn fill" id="wsave" type="button">Save screen</button><button class="btn" id="wreset" type="button">Reset to default</button></div>' +
+      '<h3 style="margin:22px 0 8px">Preview</h3><div id="wprev"></div></div>' +
+      '<div class="card"><h2>Who can still see the website</h2><p class="sub" style="margin:6px 0 10px">You always can. Tick the staff accounts that may see the real website while it is closed. Everyone else, including members, sees the construction screen.</p>' +
+      (staffRows || '<p class="sub">No staff yet. Add some in Staff and roles, or type an email below.</p>') + extra +
+      '<div class="row" style="margin-top:14px"><input type="text" id="sx" placeholder="Another email to let in" style="flex:1;min-width:200px"><button class="btn" id="sxa" type="button">Let in</button></div></div>';
+    const read = () => ({ title: $('#e-title').value.trim() || F.title, headline: $('#e-headline').value.trim() || F.headline, msg: $('#e-msg').value.trim(), eta: $('#e-eta').value.trim(), btn: $('#e-btn').value.trim() || F.btn, theme: $('#e-theme').value, logo: $('#e-logo').checked, showBtn: $('#e-btnon').checked });
+    const pv = () => { $('#wprev').innerHTML = preview(read()); };
+    v.querySelectorAll('#e-title,#e-headline,#e-msg,#e-eta,#e-btn').forEach(i => i.oninput = pv); ['#e-theme', '#e-logo', '#e-btnon'].forEach(s => $(s).onchange = pv); pv();
+    const save = async patch => { try { st = Object.assign({}, st, patch, { at: Date.now() }); const d = Object.assign({ closed: !!st.closed, by: 'owner', at: st.at }, { title: st.title || F.title, headline: st.headline || F.headline, msg: st.msg || '', eta: st.eta || '', btn: st.btn || F.btn, theme: st.theme || 'black', logo: st.logo !== false, showBtn: st.showBtn !== false }); await D.setDoc('site', 'status', d, false); st = d; draw(); } catch (e) { toast(D.explain(e)); } };
+    $('#wt').onclick = async () => { if (!closed && !confirm('Close the website for everyone except you and your staff?')) return; await save(Object.assign(read(), { closed: !closed })); toast(!closed ? 'Website closed' : 'Website open'); };
+    $('#wsave').onclick = async () => { await save(read()); toast('Screen saved'); };
+    $('#wreset').onclick = async () => { await save(Object.assign({}, F)); toast('Back to the default screen'); };
+    v.onchange = async e => { const k = e.target.closest('[data-sa]'); if (!k) return; const em = k.dataset.sa; try { if (k.checked) { await D.setDoc('siteaccess', em, { email: em, at: Date.now() }, false); acc.push({ id: em }); } else { await D.remove('siteaccess', em); acc = acc.filter(x => x.id !== em); } toast(k.checked ? em + ' can see the site' : em + ' removed'); } catch (er) { toast(D.explain(er)); k.checked = !k.checked; } };
+    v.onclick = async e => { const r = e.target.closest('[data-sr]'); if (r) { try { await D.remove('siteaccess', r.dataset.sr); acc = acc.filter(x => x.id !== r.dataset.sr); toast('Removed'); draw(); } catch (er) { toast(D.explain(er)); } } };
+    $('#sxa').onclick = async () => { const em = $('#sx').value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { toast('Type a valid email'); return; } try { await D.setDoc('siteaccess', em, { email: em, at: Date.now() }, false); acc.push({ id: em }); toast(em + ' can see the site'); draw(); } catch (er) { toast(D.explain(er)); } };
   };
   draw();
 };

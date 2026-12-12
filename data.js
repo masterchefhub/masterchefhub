@@ -261,3 +261,10 @@ export function myIp() {
     .then(ip => { ip = ip || ''; if (ip) try { sessionStorage.setItem('mch_ip', ip); } catch (e) {} else ipP = null; return ip; });
   return ipP;
 }
+
+/* several writes that succeed or fail together: ops = [{t:'set'|'update'|'delete', c, id, d, merge}] */
+export async function batch(ops) {
+  const c = await need(), b = c.F.writeBatch(c.db);
+  ops.forEach(o => { const r = c.F.doc(c.db, o.c, o.id); if (o.t === 'delete') b.delete(r); else if (o.t === 'update') b.update(r, o.d); else b.set(r, o.stamp ? Object.assign({}, o.d, { createdAt: c.F.serverTimestamp(), by: emailOf(c.auth.currentUser) }) : o.d, o.merge ? { merge: true } : {}); });
+  await timeout(b.commit(), 12000, 'batch');
+}

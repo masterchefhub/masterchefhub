@@ -4,7 +4,7 @@
  *  dish: one dish free (itemId = that dish, or '' = any one dish up to value dollars)
  *  free: the whole order is free (food, delivery and tax) */
 import * as D from '/data.js';
-export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['dish', 'Free dish'], ['combo', 'One free dish and percent off the rest'], ['ship', 'Free delivery'], ['free', 'Whole order free'], ['feast', 'Free feast (choose 3 meals and a drink)']];
+export const TYPES = [['percent', 'Percent off'], ['amount', 'Dollars off'], ['dish', 'Free dish'], ['combo', 'One free dish and percent off the rest'], ['ship', 'Free delivery'], ['free', 'Whole order free'], ['feast', 'Free feast (choose 3 meals and a drink)'], ['points', 'MCH Points (adds points to the account)']];
 export const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 export function makeCode(prefix) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return clean((prefix || 'MCH') + s); }
 /* One plain web request to the database (no Firebase start-up), so a code checks in well under a second. */
@@ -44,6 +44,7 @@ export function problem(c, email) {
 export function apply(c, lines, foodC) {
   const r = { off: 0, ship: false, free: false, miss: '' };
   if (!c) return r;
+  if (c.type === 'points') { r.miss = 'This code gives MCH Points. Redeem it on the Coupons page.'; return r; }
   const v = Number(c.value) || 0;
   if (c.type === 'percent') r.off = Math.round(foodC * Math.min(100, v) / 100);
   else if (c.type === 'amount') r.off = Math.min(foodC, Math.round(v * 100));
@@ -63,7 +64,7 @@ export function apply(c, lines, foodC) {
 }
 export const describe = c => {
   const v = Number(c.value) || 0;
-  return c.type === 'percent' ? v + '% off' : c.type === 'amount' ? '$' + v.toFixed(2) + ' off' : c.type === 'ship' ? 'Free delivery' : c.type === 'free' ? 'Whole order free' : c.type === 'combo' ? 'One free dish and ' + v + '% off the rest' : c.type === 'feast' ? 'Free feast: ' + (c.picks || 3) + ' meals and a drink' : (c.itemId ? 'Free dish' : 'Any one dish free' + (v ? ' up to $' + v.toFixed(2) : ''));
+  return c.type === 'points' ? v + ' MCH Points' : c.type === 'percent' ? v + '% off' : c.type === 'amount' ? '$' + v.toFixed(2) + ' off' : c.type === 'ship' ? 'Free delivery' : c.type === 'free' ? 'Whole order free' : c.type === 'combo' ? 'One free dish and ' + v + '% off the rest' : c.type === 'feast' ? 'Free feast: ' + (c.picks || 3) + ' meals and a drink' : (c.itemId ? 'Free dish' : 'Any one dish free' + (v ? ' up to $' + v.toFixed(2) : ''));
 };
 
 /* ---------- feast tickets (printed, redeemed at /coupons) ---------- */

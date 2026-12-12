@@ -152,6 +152,7 @@ footer ul a:hover{text-decoration:underline}
 .payr.one{grid-template-columns:1fr}.stripebox{display:flex;align-items:center;gap:12px;border:1.5px solid #0a0a0a;border-radius:16px;padding:13px}.stripei{background:#635bff;color:#fff}
 .pi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:1.2rem;flex-shrink:0}.cashi{background:#1f9d55;color:#fff}
 @media(max-width:560px){.payr{grid-template-columns:1fr}}
+.ptsrow{display:flex;gap:12px;align-items:center;border:2px solid #0a0a0a;padding:14px;background:#fff;font-size:.95rem;line-height:1.4}.ptsrow.on{cursor:pointer}.ptsrow.on:hover{background:#f4f4f1}.ptsrow input{width:20px;height:20px;accent-color:#000;flex:none}.ptsrow img{flex:none}
 </style>
 <link rel="stylesheet" href="/site.css">
 <style>
@@ -328,6 +329,7 @@ body{background:var(--bg)}
 <script type="module">
 import * as D from '/data.js';
 import { FEE, TAX_RATE, COUPONS, CHECKOUT_URL, STRIPE_TEST, STRIPE_PK } from '/menu.js';
+import * as PL from '/pointslib.js';
 import * as C from '/cartlib.js';
 import * as ST from '/stocklib.js';
 import * as CP from '/couponlib.js';
@@ -340,7 +342,7 @@ const lines = (d && d.lines || []).filter(l => C.items.has(l.id));
 if (!lines.length) home();
 const FEEC = Math.round(FEE * 100), tip = 0;
 const s = C.sub(lines);
-let code = '', cp = null, disc = 0, tax = 0, total = 0, feeC = FEEC, isFree = false;
+let code = '', cp = null, disc = 0, tax = 0, total = 0, feeC = FEEC, isFree = false, usePts = false, ptsBal = 0;
 const calc = () => {
   const r = CP.apply(cp, lines.map(l => ({ id: l.id, unitC: C.unit(l), q: l.q })), s);
   disc = r.off; feeC = r.ship ? 0 : FEEC; isFree = r.free; tax = r.free ? 0 : Math.round((s - disc) * TAX_RATE); total = r.free ? 0 : s - disc + feeC + tax;
@@ -367,18 +369,28 @@ $('#ckBody').innerHTML =
   '<div class="fld"><label for="onotes">Notes for the cook (allergies, no onions, leave at the door)</label><textarea id="onotes" maxlength="400" rows="3">' + esc(det.onotes || '') + '</textarea></div>' +
   '</form>' +
   '<div class="cksec">Coupon code</div><div class="cpn"><input id="ocode" placeholder="Enter code" maxlength="40" autocomplete="off" autocapitalize="characters"><button type="button" class="sbtn" id="ocapply">Apply</button></div><small id="ocmsg" class="ferr"></small>' +
+  '<div id="ptsbox"></div>' +
   '<div class="cksec">Your bill</div><div id="bill"></div>' +
   (alc ? '<label class="chk2"><input type="checkbox" id="oage"><span>I am 21 or older and will show my ID at the door.</span></label>' : '') +
   '<div class="cmsg" id="oerr" role="alert" hidden></div>' +
   '<div class="two"><a class="sbtn back" href="/cart/" style="text-align:center;display:grid;place-items:center">Go back to cart</a><button class="sbtn fill" type="button" id="osend"><i class="spin"></i><span class="lbl">Place order and pay &middot; ' + money(total) + '</span></button></div>';
 
+function ptsUI() {
+  const b = $('#ptsbox'); if (!b) return;
+  if (isFree || total <= 0 || !ptsBal) { b.innerHTML = ''; usePts = false; return; }
+  const ok = ptsBal >= total;
+  if (!ok) { usePts = false; b.innerHTML = '<div class="cksec">MCH Points</div><div class="ptsrow"><img src="/img/points.svg" alt="" width="26" height="26"><span>You have <b>' + PL.fmt(ptsBal) + '</b> points. You need ' + PL.fmt(total - ptsBal) + ' more to pay for this order.</span></div>'; return; }
+  b.innerHTML = '<div class="cksec">MCH Points</div><label class="ptsrow on"><input type="checkbox" id="ptsuse"' + (usePts ? ' checked' : '') + '><img src="/img/points.svg" alt="" width="26" height="26"><span>Pay with MCH Points. This order costs <b>' + PL.fmt(total) + '</b> points. You have ' + PL.fmt(ptsBal) + '.</span></label>';
+  $('#ptsuse').onchange = e => { usePts = e.target.checked; bill(); };
+}
 function bill() {
   $('#bill').innerHTML = '<div class="tot"><div><span>Food</span><span>' + money(s) + '</span></div>' +
     (cp ? '<div><span>Code ' + esc(code) + ' (' + esc(CP.describe(cp)) + ')</span><span>-' + money(disc) + '</span></div>' : '') +
     '<div><span>Delivery fee</span><span>' + (feeC ? money(feeC) : 'Free') + '</span></div>' +
     '<div><span>Sales tax (' + pct + '%)</span><span>' + money(tax) + '</span></div>' +
-    '<div class="g"><span>Total</span><span>' + money(total) + '</span></div></div>';
-  const l = document.querySelector('#osend .lbl'); if (l) l.innerHTML = isFree ? 'Place free order' : 'Place order and pay &middot; ' + money(total);
+    '<div class="g"><span>Total</span><span>' + (usePts && !isFree ? PL.fmt(total) + ' points' : money(total)) + '</span></div></div>';
+  const l = document.querySelector('#osend .lbl'); if (l) l.innerHTML = isFree ? 'Place free order' : usePts ? 'Place order with MCH Points &middot; ' + PL.fmt(total) : 'Place order and pay &middot; ' + money(total);
+  ptsUI();
 }
 bill();
 $('#ocapply').addEventListener('click', async () => {
@@ -422,7 +434,7 @@ async function pay() {
   if (gone) { const nm = C.items.get(gone.id).name, n = ST.left(gone.id); fail('Out of stock', n <= 0 ? nm + ' just sold out. Please remove it from your cart.' : 'Only ' + n + ' of ' + nm + ' left. Please lower the amount in your cart.'); return; }
   if (!valid()) { err.hidden = false; err.textContent = 'Please fix the highlighted fields.'; const b = document.querySelector('.fld.bad'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (alc && !($('#oage') && $('#oage').checked)) { err.hidden = false; err.textContent = 'Beer is for ages 21 and over. Please confirm that you are 21 or older.'; return; }
-  if (!isFree && (!CHECKOUT_URL || !STRIPE_PK)) { fail('Payment is being set up', 'Payment is being switched on. Please try again soon. Your cart is saved.'); return; }
+  if (!isFree && !usePts && (!CHECKOUT_URL || !STRIPE_PK)) { fail('Payment is being set up', 'Payment is being switched on. Please try again soon. Your cart is saved.'); return; }
   if (navigator.onLine === false) { fail('You are offline', 'No internet connection. Check your Wi-Fi or data and press the button again.'); return; }
   const user = await D.whenUser();
   if (!user) { location.href = '/login?next=/cart'; return; }
@@ -432,6 +444,19 @@ async function pay() {
   const order = { uid: user.uid, email: (user.email || '').toLowerCase(), name: det.oname, phone: det.ophone, address: det.oaddr, apt: det.oapt || '', city: det.ocity, zip: det.ozip, notes: ((det.onotes || '') + note).slice(0, 900), items: list, subtotal: (s - disc) / 100, fee: feeC / 100, tip: tip / 100, total: total / 100, payment: isFree ? 'free' : 'stripe', alcohol: alc, status: 'new' };
   if (code) order.coupon = code;
   if (isFinite(det.lat) && isFinite(det.lon) && det.lat != null) { order.lat = det.lat; order.lon = det.lon; }
+  if (usePts && !isFree) {
+    order.payment = 'points'; order.total = 0; order.pointsUsed = total; order.notes = order.notes.replace('Pay by card (Stripe)', 'Paid with ' + total + ' MCH Points');
+    try {
+      if (!pendingId) pendingId = await withTimeout(D.newId('orders'), 5000);
+      await PL.payOrder(order.email, pendingId, order, total);
+      if (cp && !cp.legacy) { try { await withTimeout(D.setDoc('coupons', code, { uses: (cp.uses || 0) + 1 }, true), 4000); } catch (e) {} }
+      try { sessionStorage.removeItem('mch_ck'); localStorage.removeItem('mch_cart2'); } catch (x) {}
+      location.href = '/order-success?free=' + encodeURIComponent(pendingId); return;
+    } catch (er) {
+      fail('Could not pay with points', er && er.mch ? er.message : er && er.code === 'permission-denied' ? 'Points are not switched on yet. The owner needs to publish the latest Firestore rules.' : 'We could not reach the server. Check your connection and try again.');
+      reset(); return;
+    }
+  }
   const legacy = () => { const o = Object.assign({}, order); delete o.tip; delete o.alcohol; o.payment = 'cash_on_delivery'; o.notes = (order.notes + ' Tip $' + (tip / 100).toFixed(2)).slice(0, 900); return o; };
   let ok = false, mode = 'modern', unknown = false, last = null;
   for (let n = 0; n < 3 && !ok; n++) {
@@ -480,6 +505,7 @@ async function pay() {
   }
 }
 $('#osend').addEventListener('click', pay);
+(async () => { try { const u = await D.whenUser(); if (u && u.email) { const p = await PL.load(String(u.email).toLowerCase()); ptsBal = p.balance || 0; bill(); } } catch (e) {} })();
 </script>
 </body>
 </html>

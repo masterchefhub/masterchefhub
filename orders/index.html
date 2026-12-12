@@ -219,6 +219,7 @@ footer ul a:hover{text-decoration:underline}
     <li><a href="/coupons"><svg class="ico"><use href="#i-star"/></svg>Coupons</a></li>
     <li><a href="/orders" class="active"><svg class="ico"><use href="#i-truck"/></svg>My orders</a></li>
     <li><a href="/chat"><svg class="ico"><use href="#i-mail"/></svg>Chat<span class="chatdot" hidden></span></a></li>
+    <li><a href="/points"><img src="/img/points.svg" alt="" width="20" height="20" style="flex:none">MCH Points</a></li>
   </ul>
   <div class="nav-label">Company</div>
   <ul class="menu">
@@ -296,7 +297,7 @@ let rows = [];
 const card = o => {
   const st = o.status || 'new', idx = STEPS.findIndex(s => s[0] === st), cancelled = st === 'cancelled';
   const items = (o.items || []).map(i => '<li><b>' + esc(i.qty) + ' x ' + esc(i.name) + '</b>' + (i.options && i.options.length ? '<small>' + esc(i.options.join(' | ')) + '</small>' : '') + '</li>').join('');
-  return '<div class="ocard" data-id="' + esc(o.id) + '"><header><div><h3>Order ' + esc(String(o.id).slice(-6).toUpperCase()) + '</h3><small>' + esc(when(o.createdAt)) + '</small></div>' + (cancelled ? '<span class="otag bad">Cancelled</span>' : o.payment === 'free' ? '<span class="otag">Free order</span>' : '') + '</header>' +
+  return '<div class="ocard" data-id="' + esc(o.id) + '"><header><div><h3>Order ' + esc(String(o.id).slice(-6).toUpperCase()) + '</h3><small>' + esc(when(o.createdAt)) + '</small></div>' + (cancelled ? '<span class="otag bad">Cancelled</span>' : o.payment === 'free' ? '<span class="otag">Free order</span>' : o.payment === 'points' ? '<span class="otag">Paid with points</span>' : '') + '</header>' +
     (cancelled ? '' : '<div class="trk">' + STEPS.map((s, i) => '<i class="' + (i <= Math.max(idx, 0) ? 'on' : '') + '">' + s[1] + '</i>').join('') + '</div>') +
     '<ul>' + items + '</ul><div class="orow"><b>Total ' + money(o.total) + '</b><button class="oagain" type="button" data-again="' + esc(o.id) + '">Order again</button></div></div>';
 };

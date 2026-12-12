@@ -1532,27 +1532,32 @@ setTimeout(function () {
 /* one-click dropdowns everywhere */
 try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js'; _dd.defer = true; document.head.appendChild(_dd); } catch (x) {}
 
-/* Construction screen: when the owner closes the website, everyone except signed-in staff sees a black "under construction" page */
+/* Construction screen: when the owner closes the website, EVERYONE (logged in, members, customers) sees it,
+   except the owner and the staff accounts the owner picked in Owner > Website. */
 (function () {
   var p = location.pathname.replace(/\/+$/, '') || '/';
   if (/^\/(login|owner)(\/|$)/.test(p)) return;
   var OWN = 'chrisw81114@gmail.com', URL_ = 'https://firestore.googleapis.com/v1/projects/masterchefhub/databases/(default)/documents/site/status';
-  var ov = null, bar = null;
+  var ov = null, bar = null, cfg = {}, checked = false;
   var staffOk = function () { try { return sessionStorage.getItem('mch_staff_ok') === '1'; } catch (x) { return false; } };
-  function hatSvg() { return '<svg viewBox="0 0 64 64" width="120" height="120" aria-hidden="true"><g fill="#fff"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g><path d="M26 33.5v9M38 33.5v9" stroke="#000" stroke-width="1.7" stroke-linecap="round"/></svg>'; }
-  function show(msg) {
-    if (ov || staffOk()) return;
-    ov = document.createElement('div'); ov.id = 'mchClosed'; ov.setAttribute('role', 'alertdialog');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Inter,system-ui,sans-serif;overflow:auto';
-    ov.innerHTML = '<div style="max-width:560px;width:100%">' + hatSvg() +
-      '<h1 style="font-size:clamp(1.6rem,6vw,2.6rem);letter-spacing:.32em;margin:26px -.32em 0 0;font-weight:800">MASTERCHEFHUB</h1>' +
-      '<p style="font-size:clamp(1.3rem,4.5vw,1.9rem);font-weight:800;margin:34px 0 10px">Under construction!</p>' +
-      '<p id="mchcm" style="color:#bbb;font-size:1.1rem;line-height:1.6"></p>' +
-      '<a id="mchcl" href="/login?next=' + encodeURIComponent(p) + '" style="display:inline-block;margin-top:34px;background:#fff;color:#000;font-weight:800;padding:16px 30px;text-decoration:none;border:2px solid #fff;font-size:1rem">Log in to an authorized staff account</a>' +
-      '<p id="mchcs" style="color:#999;font-size:.9rem;margin-top:16px;min-height:1.2em"></p></div>';
-    ov.querySelector('#mchcm').textContent = msg || 'Come back soon or tomorrow.';
-    document.documentElement.appendChild(ov); document.documentElement.style.overflow = 'hidden';
-    check();
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function build(c) {
+    var white = c.theme === 'white', fg = white ? '#000' : '#fff', bg = white ? '#fff' : '#000', mu = white ? '#555' : '#bbb';
+    var hat = c.logo === false ? '' : '<svg viewBox="0 0 64 64" width="120" height="120" aria-hidden="true"><g fill="' + fg + '"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g><path d="M26 33.5v9M38 33.5v9" stroke="' + bg + '" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    return { bg: bg, fg: fg, html: '<div style="max-width:560px;width:100%">' + hat +
+      '<h1 style="font-size:clamp(1.6rem,6vw,2.6rem);letter-spacing:.32em;margin:26px -.32em 0 0;font-weight:800">' + esc(c.title || 'MASTERCHEFHUB') + '</h1>' +
+      '<p style="font-size:clamp(1.3rem,4.5vw,1.9rem);font-weight:800;margin:34px 0 10px">' + esc(c.headline || 'Under construction!') + '</p>' +
+      '<p style="color:' + mu + ';font-size:1.1rem;line-height:1.6">' + esc(c.msg || 'Come back soon or tomorrow.') + '</p>' +
+      (c.eta ? '<p style="color:' + mu + ';font-size:.95rem;margin-top:8px;font-weight:700">' + esc(c.eta) + '</p>' : '') +
+      (c.showBtn === false ? '' : '<a id="mchcl" href="/login?next=' + encodeURIComponent(p) + '" style="display:inline-block;margin-top:34px;background:' + fg + ';color:' + bg + ';font-weight:800;padding:16px 30px;text-decoration:none;border:2px solid ' + fg + ';font-size:1rem">' + esc(c.btn || 'Log in to an authorized staff account') + '</a>') +
+      '<p id="mchcs" style="color:' + mu + ';font-size:.9rem;margin-top:16px;min-height:1.2em"></p></div>' };
+  }
+  function show(c) {
+    if (staffOk()) return; cfg = c || cfg;
+    var b = build(cfg);
+    if (!ov) { ov = document.createElement('div'); ov.id = 'mchClosed'; ov.setAttribute('role', 'alertdialog'); document.documentElement.appendChild(ov); document.documentElement.style.overflow = 'hidden'; }
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:' + b.bg + ';color:' + b.fg + ';display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Inter,system-ui,sans-serif;overflow:auto';
+    ov.innerHTML = b.html; checked = false; check();
   }
   function hide(staff) {
     if (ov) { ov.remove(); ov = null; document.documentElement.style.overflow = ''; }
@@ -1562,30 +1567,32 @@ try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js'; _dd.
       bar.textContent = 'STAFF VIEW. The website is closed to customers.'; document.body && document.body.appendChild(bar);
     } else if (!staff && bar) { bar.remove(); bar = null; }
   }
-  /* is the signed-in account the owner or on the staff list? */
+  /* is the signed-in account the owner, or one of the accounts the owner let through? */
   function check() {
+    if (checked) return; checked = true;
     import('/data.js').then(function (D) {
       return D.whenUser().then(function (u) {
-        if (!u) return;
+        if (!u) { checked = false; return; }
         var em = String(u.email || '').toLowerCase();
         var done = function (ok) {
           if (ok) { try { sessionStorage.setItem('mch_staff_ok', '1'); } catch (x) {} hide(true); }
-          else if (ov) { ov.querySelector('#mchcs').textContent = 'Signed in as ' + em + '. This account is not authorized.'; ov.querySelector('#mchcl').textContent = 'Log in with a different account'; ov.querySelector('#mchcl').href = '/login?signout=1&next=' + encodeURIComponent(p); }
+          else if (ov) { var s = ov.querySelector('#mchcs'), l = ov.querySelector('#mchcl'); if (s) s.textContent = 'Signed in as ' + em + '. This account does not have access right now.'; if (l) { l.textContent = 'Log in with a different account'; l.href = '/login?signout=1&next=' + encodeURIComponent(p); } }
         };
         if (em === OWN) return done(true);
-        return D.get('staff', em).then(function (s) { done(!!s); }, function () { done(false); });
+        return D.get('siteaccess', em).then(function (s) { done(!!s); }, function () { done(false); });
       });
-    }).catch(function () {});
+    }).catch(function () { checked = false; });
   }
+  function fromDoc(f) { var o = {}; Object.keys(f || {}).forEach(function (k) { var v = f[k]; o[k] = 'booleanValue' in v ? v.booleanValue : 'stringValue' in v ? v.stringValue : undefined; }); return o; }
   function run() {
     var cached = null; try { cached = JSON.parse(localStorage.getItem('mch_closed') || 'null'); } catch (x) {}
-    if (cached && cached.closed) show(cached.msg);
+    if (cached && cached.closed && !ov) show(cached);
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 5000);
     fetch(URL_ + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.status === 404 ? {} : r.ok ? r.json() : Promise.reject(); }).then(function (j) {
       clearTimeout(to);
-      var f = (j && j.fields) || {}, closed = !!(f.closed && f.closed.booleanValue), msg = f.msg && f.msg.stringValue || '';
-      try { localStorage.setItem('mch_closed', JSON.stringify({ closed: closed, msg: msg })); } catch (x) {}
-      if (closed) { if (ov) { ov.querySelector('#mchcm').textContent = msg || 'Come back soon or tomorrow.'; } else show(msg); }
+      var c = fromDoc(j && j.fields);
+      try { localStorage.setItem('mch_closed', JSON.stringify(c)); } catch (x) {}
+      if (c.closed) { var same = JSON.stringify(c) === JSON.stringify(cfg); if (!ov || !same) show(c); }
       else { hide(false); try { sessionStorage.removeItem('mch_staff_ok'); } catch (x) {} }
     }).catch(function () { clearTimeout(to); });
   }
