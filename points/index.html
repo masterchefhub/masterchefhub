@@ -134,7 +134,7 @@ footer ul a:hover{text-decoration:underline}
 .lnav a:hover{border-color:var(--ink)}.lnav a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 @media(max-width:600px){.doc section{padding:20px 18px}}
 </style>
-<link rel="stylesheet" href="/site.css?v=4">
+<link rel="stylesheet" href="/site.css?v=5">
 <style>
 .pw{max-width:980px}
 .pcard{background:#0a0a0a;color:#fff;border:2px solid #0a0a0a;display:flex;gap:26px;align-items:center;padding:30px;flex-wrap:wrap}
@@ -164,7 +164,7 @@ footer ul a:hover{text-decoration:underline}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h10M19 18h2"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="16" cy="18" r="2.5"/></symbol>
-  <symbol id="i-hat" viewBox="9 8 47 47"><g fill="currentColor" stroke="none"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g><path d="M26 33.5v9M38 33.5v9" fill="none" stroke-width="1.7" stroke-linecap="round" style="stroke:var(--mark-bg,#fff)"/></symbol>
+  <symbol id="i-hat" viewBox="9 8 47 47"><defs><mask id="i-hatcut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M26 33.5v9M38 33.5v9" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/></mask></defs><g fill="currentColor" stroke="none" mask="url(#i-hatcut)"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-food" viewBox="0 0 24 24"><path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M8 3v9M18 21V3c-2.6 1.4-4 4.4-4 8.2V14h4"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M6.5 17H20v4H6.5a2 2 0 0 1 0-4z"/></symbol>
@@ -281,7 +281,7 @@ footer ul a:hover{text-decoration:underline}
 </div>
 
 </div>
-<script src="/site.js?v=9"></script>
+<script src="/site.js?v=10"></script>
 <script>window.sfx=window.sfx||{hover(){},click(){},on(){},off(){},open(){},heart(){},success(){},whoops(){},boing(){}};</script>
 <script type="module">
 import * as D from '/data.js';
@@ -293,10 +293,10 @@ const draw = () => {
   const b = P.balance || 0;
   const rw = PL.REWARDS.map(r => '<div class="it"><h3>' + esc(r.name) + '</h3><p>' + esc(r.note) + '</p><div class="c">' + coin + PL.fmt(r.cost) + '</div><button type="button" data-r="' + r.id + '"' + (b < r.cost ? ' disabled' : '') + '>' + (b < r.cost ? 'Need ' + PL.fmt(r.cost - b) + ' more' : 'Get it') + '</button></div>').join('');
   const mm = Object.keys(PL.MEMBER_COST).map(k => '<div class="it"><h3>' + esc(PL.MEMBER_NAME[k]) + '</h3><p>31 days of membership. Unlocks member prices and exclusives.</p><div class="c">' + coin + PL.fmt(PL.MEMBER_COST[k]) + '</div><button type="button" data-m="' + k + '"' + (b < PL.MEMBER_COST[k] ? ' disabled' : '') + '>' + (b < PL.MEMBER_COST[k] ? 'Need ' + PL.fmt(PL.MEMBER_COST[k] - b) + ' more' : 'Get 31 days') + '</button></div>').join('');
-  const pk = PL.PACKS.map(p => '<div class="it"><h3>$' + p.usd + '</h3><p>' + PL.fmt(p.pts) + ' points' + (p.pts > p.usd * 100 ? ', ' + Math.round((p.pts / (p.usd * 100) - 1) * 100) + '% bonus' : '') + '</p><div class="c">' + coin + PL.fmt(p.pts) + '</div><button type="button" disabled>Opens soon</button></div>').join('');
+  const pk = PL.PACKS.map(p => '<div class="it"><h3>$' + p.usd + '</h3><p>' + PL.fmt(p.pts) + ' points' + (p.pts > p.usd * PL.RATE ? ', ' + Math.round((p.pts / (p.usd * PL.RATE) - 1) * 100) + '% bonus' : '') + '</p><div class="c">' + coin + PL.fmt(p.pts) + '</div><button type="button" disabled>Opens soon</button></div>').join('');
   const open = mine.filter(c => c.active !== false && (c.uses || 0) < (c.maxUses || 1) && c.note === 'Bought with MCH Points');
   const hist = (P.log || []).map(l => '<div class="hist"><span>' + esc(l.w) + '<br><small style="color:#888">' + new Date(l.t).toLocaleDateString() + '</small></span><b class="' + (l.d > 0 ? 'p' : 'm') + '">' + (l.d > 0 ? '+' : '') + PL.fmt(l.d) + '</b></div>').join('');
-  root.innerHTML = '<div class="pcard">' + coin.replace('<img', '<img') + '<div><div style="letter-spacing:.3em;font-weight:800;font-size:.8rem;color:#bbb">MCH POINTS</div><div class="n">' + PL.fmt(b) + '</div><small>Worth ' + PL.usd(b) + ' in food. 100 points = $1.</small></div></div>' +
+  root.innerHTML = '<div class="pcard">' + coin.replace('<img', '<img') + '<div><div style="letter-spacing:.3em;font-weight:800;font-size:.8rem;color:#bbb">MCH POINTS</div><div class="n">' + PL.fmt(b) + '</div><small>Worth ' + PL.usd(b) + ' in food. 225 points = $1.</small></div></div>' +
     '<div class="psec">Add points</div><div class="box"><b>Have a points code?</b><div class="rd" style="margin-top:10px"><input id="pcode" placeholder="Enter your code" maxlength="40" autocomplete="off" autocapitalize="characters"><button type="button" id="pgo">Add points</button></div><div class="msg" id="pmsg"></div></div>' +
     '<div class="psec">Buy points</div><div class="gr">' + pk + '</div><p style="color:#777;margin-top:10px;font-size:.88rem">Buying points with a card opens soon. Until then, get points from codes.</p>' +
     (open.length ? '<div class="psec">Your reward codes</div><div class="box">' + open.map(c => '<div class="code"><span>' + esc(c.id) + ' <small style="font-family:Inter,sans-serif;letter-spacing:0;color:#666">' + esc(c.name || '') + '</small></span><button type="button" data-cp="' + esc(c.id) + '">Copy</button></div>').join('') + '<p style="color:#777;margin-top:10px;font-size:.88rem">Type the code in at checkout, in your cart.</p></div>' : '') +

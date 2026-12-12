@@ -10,14 +10,14 @@ service cloud.firestore {
     function pdoc(email) { return /databases/$(database)/documents/points/$(email); }
     /* what each reward costs in MCH Points (the website shows the same prices) */
     function rewardCost(c) {
-      return (c.type == 'ship' && c.value == 0) ? 400
-        : (c.type == 'amount' && c.value == 5) ? 500
-        : (c.type == 'amount' && c.value == 10) ? 900
-        : (c.type == 'percent' && c.value == 15) ? 1200
-        : (c.type == 'percent' && c.value == 25) ? 2000 : 0;
+      return (c.type == 'ship' && c.value == 0) ? 900
+        : (c.type == 'amount' && c.value == 5) ? 1100
+        : (c.type == 'amount' && c.value == 10) ? 2000
+        : (c.type == 'percent' && c.value == 15) ? 2700
+        : (c.type == 'percent' && c.value == 25) ? 4500 : 0;
     }
     function memberCost(plan) {
-      return plan == 'sous-chef' ? 1500 : plan == 'head-chef' ? 2500 : plan == 'executive-chef' ? 4000 : 0;
+      return plan == 'sous-chef' ? 3400 : plan == 'head-chef' ? 5600 : plan == 'executive-chef' ? 9000 : 0;
     }
     /* a points coupon was used in the same save, and the balance went up by exactly its value */
     function earnCoupon(code, oldBal, newBal) {

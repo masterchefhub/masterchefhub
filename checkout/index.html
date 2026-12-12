@@ -154,7 +154,7 @@ footer ul a:hover{text-decoration:underline}
 @media(max-width:560px){.payr{grid-template-columns:1fr}}
 .ptsrow{display:flex;gap:12px;align-items:center;border:2px solid #0a0a0a;padding:14px;background:#fff;font-size:.95rem;line-height:1.4}.ptsrow.on{cursor:pointer}.ptsrow.on:hover{background:#f4f4f1}.ptsrow input{width:20px;height:20px;accent-color:#000;flex:none}.ptsrow img{flex:none}
 </style>
-<link rel="stylesheet" href="/site.css?v=4">
+<link rel="stylesheet" href="/site.css?v=5">
 <style>
 
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
@@ -260,7 +260,7 @@ footer ul a:hover{text-decoration:underline}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h10M19 18h2"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="16" cy="18" r="2.5"/></symbol>
-  <symbol id="i-hat" viewBox="9 8 47 47"><g fill="currentColor" stroke="none"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g><path d="M26 33.5v9M38 33.5v9" fill="none" stroke-width="1.7" stroke-linecap="round" style="stroke:var(--mark-bg,#fff)"/></symbol>
+  <symbol id="i-hat" viewBox="9 8 47 47"><defs><mask id="i-hatcut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M26 33.5v9M38 33.5v9" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/></mask></defs><g fill="currentColor" stroke="none" mask="url(#i-hatcut)"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-food" viewBox="0 0 24 24"><path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M8 3v9M18 21V3c-2.6 1.4-4 4.4-4 8.2V14h4"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M6.5 17H20v4H6.5a2 2 0 0 1 0-4z"/></symbol>
@@ -323,7 +323,7 @@ body{background:var(--bg)}
 .cksec{margin:22px 0 8px;font-weight:800;font-size:1.05rem}
 .cpn{display:flex;gap:8px}.cpn input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;text-transform:uppercase}.cpn .sbtn{height:46px;width:auto;padding:0 22px}
 </style>
-<script src="/site.js?v=9"></script>
+<script src="/site.js?v=10"></script>
 <script>window.sfx=window.sfx||{hover(){},click(){},on(){},off(){},open(){},heart(){},success(){},whoops(){},boing(){}};</script>
 <script src="/payload.js"></script>
 <script type="module">
@@ -342,6 +342,7 @@ const lines = (d && d.lines || []).filter(l => C.items.has(l.id));
 if (!lines.length) home();
 const FEEC = Math.round(FEE * 100), tip = 0;
 const s = C.sub(lines);
+const ptsNeed = () => Math.ceil(total * PL.RATE / 100);
 let code = '', cp = null, disc = 0, tax = 0, total = 0, feeC = FEEC, isFree = false, usePts = false, ptsBal = 0;
 const calc = () => {
   const r = CP.apply(cp, lines.map(l => ({ id: l.id, unitC: C.unit(l), q: l.q })), s);
@@ -378,9 +379,9 @@ $('#ckBody').innerHTML =
 function ptsUI() {
   const b = $('#ptsbox'); if (!b) return;
   if (isFree || total <= 0 || !ptsBal) { b.innerHTML = ''; usePts = false; return; }
-  const ok = ptsBal >= total;
-  if (!ok) { usePts = false; b.innerHTML = '<div class="cksec">MCH Points</div><div class="ptsrow"><img src="/img/points.svg" alt="" width="26" height="26"><span>You have <b>' + PL.fmt(ptsBal) + '</b> points. You need ' + PL.fmt(total - ptsBal) + ' more to pay for this order.</span></div>'; return; }
-  b.innerHTML = '<div class="cksec">MCH Points</div><label class="ptsrow on"><input type="checkbox" id="ptsuse"' + (usePts ? ' checked' : '') + '><img src="/img/points.svg" alt="" width="26" height="26"><span>Pay with MCH Points. This order costs <b>' + PL.fmt(total) + '</b> points. You have ' + PL.fmt(ptsBal) + '.</span></label>';
+  const ok = ptsBal >= ptsNeed();
+  if (!ok) { usePts = false; b.innerHTML = '<div class="cksec">MCH Points</div><div class="ptsrow"><img src="/img/points.svg" alt="" width="26" height="26"><span>You have <b>' + PL.fmt(ptsBal) + '</b> points. You need ' + PL.fmt(ptsNeed() - ptsBal) + ' more to pay for this order.</span></div>'; return; }
+  b.innerHTML = '<div class="cksec">MCH Points</div><label class="ptsrow on"><input type="checkbox" id="ptsuse"' + (usePts ? ' checked' : '') + '><img src="/img/points.svg" alt="" width="26" height="26"><span>Pay with MCH Points. This order costs <b>' + PL.fmt(ptsNeed()) + '</b> points. You have ' + PL.fmt(ptsBal) + '.</span></label>';
   $('#ptsuse').onchange = e => { usePts = e.target.checked; bill(); };
 }
 function bill() {
@@ -388,8 +389,8 @@ function bill() {
     (cp ? '<div><span>Code ' + esc(code) + ' (' + esc(CP.describe(cp)) + ')</span><span>-' + money(disc) + '</span></div>' : '') +
     '<div><span>Delivery fee</span><span>' + (feeC ? money(feeC) : 'Free') + '</span></div>' +
     '<div><span>Sales tax (' + pct + '%)</span><span>' + money(tax) + '</span></div>' +
-    '<div class="g"><span>Total</span><span>' + (usePts && !isFree ? PL.fmt(total) + ' points' : money(total)) + '</span></div></div>';
-  const l = document.querySelector('#osend .lbl'); if (l) l.innerHTML = isFree ? 'Place free order' : usePts ? 'Place order with MCH Points &middot; ' + PL.fmt(total) : 'Place order and pay &middot; ' + money(total);
+    '<div class="g"><span>Total</span><span>' + (usePts && !isFree ? PL.fmt(ptsNeed()) + ' points' : money(total)) + '</span></div></div>';
+  const l = document.querySelector('#osend .lbl'); if (l) l.innerHTML = isFree ? 'Place free order' : usePts ? 'Place order with MCH Points &middot; ' + PL.fmt(ptsNeed()) : 'Place order and pay &middot; ' + money(total);
   ptsUI();
 }
 bill();
@@ -445,10 +446,10 @@ async function pay() {
   if (code) order.coupon = code;
   if (isFinite(det.lat) && isFinite(det.lon) && det.lat != null) { order.lat = det.lat; order.lon = det.lon; }
   if (usePts && !isFree) {
-    order.payment = 'points'; order.total = 0; order.pointsUsed = total; order.notes = order.notes.replace('Pay by card (Stripe)', 'Paid with ' + total + ' MCH Points');
+    order.payment = 'points'; order.total = 0; order.pointsUsed = ptsNeed(); order.notes = order.notes.replace('Pay by card (Stripe)', 'Paid with ' + ptsNeed() + ' MCH Points');
     try {
       if (!pendingId) pendingId = await withTimeout(D.newId('orders'), 5000);
-      await PL.payOrder(order.email, pendingId, order, total);
+      await PL.payOrder(order.email, pendingId, order, order.pointsUsed);
       if (cp && !cp.legacy) { try { await withTimeout(D.setDoc('coupons', code, { uses: (cp.uses || 0) + 1 }, true), 4000); } catch (e) {} }
       try { sessionStorage.removeItem('mch_ck'); localStorage.removeItem('mch_cart2'); } catch (x) {}
       location.href = '/order-success?free=' + encodeURIComponent(pendingId); return;

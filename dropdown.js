@@ -5,7 +5,7 @@
   st.textContent = '.ddb{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;max-width:100%;min-width:120px;border:2px solid #0a0a0a;background:#fff;color:#0a0a0a;font-family:inherit;font-weight:600;text-align:left;cursor:pointer;border-radius:0;line-height:1.3;-webkit-appearance:none;appearance:none;vertical-align:middle}.ddb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.ddb svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;transition:transform .15s}.ddb.open svg{transform:rotate(180deg)}.ddb:focus-visible{outline:3px solid rgba(10,10,10,.25);outline-offset:2px}.ddb[disabled]{opacity:.5;cursor:not-allowed}' +
     '.ddm{position:fixed;z-index:2147483200;background:#fff;color:#0a0a0a;border:2px solid #0a0a0a;box-shadow:6px 6px 0 #0a0a0a;overflow-y:auto;overscroll-behavior:contain;font-family:Inter,system-ui,sans-serif;-webkit-overflow-scrolling:touch}.ddm button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid #ececea;background:#fff;color:#0a0a0a;font:600 .95rem Inter,system-ui,sans-serif;padding:12px 14px;cursor:pointer;border-radius:0}.ddm button:last-child{border-bottom:0}.ddm button:hover,.ddm button:focus{background:#f0f0ed;outline:0}.ddm button.on{background:#0a0a0a;color:#fff}.ddm button[disabled]{opacity:.4;cursor:not-allowed}.ddm .gl{padding:8px 14px;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#777;background:#fafaf8;border-bottom:1px solid #ececea}';
   document.head.appendChild(st);
-  var CARET = '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+  var CARET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex:none"><path d="m6 9 6 6 6-6" fill="none"/></svg>';
   var menu = null, anchor = null, list = [];
   function label(sel, b) { var o = sel.options[sel.selectedIndex]; var t = o ? o.textContent : ''; var s = b.firstChild; if (s.textContent !== t) s.textContent = t; b.disabled = sel.disabled; }
   function close() { if (menu) { menu.remove(); menu = null; } if (anchor) { anchor.classList.remove('open'); anchor = null; } }
@@ -45,7 +45,7 @@
   function enhance(sel) {
     if (sel.__dd || sel.multiple || sel.size > 1) return; sel.__dd = 1;
     var cs = getComputedStyle(sel), b = document.createElement('button');
-    b.type = 'button'; b.className = 'ddb'; b.setAttribute('aria-haspopup', 'listbox');
+    b.type = 'button'; b.className = 'ddb'; b.style.cssText = 'display:inline-flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;border:2px solid #0a0a0a;background:#fff;color:#0a0a0a;font:600 .95rem Inter,system-ui,sans-serif;text-align:left;cursor:pointer;border-radius:12px;line-height:1.3;height:auto;'; b.setAttribute('aria-haspopup', 'listbox');
     if (sel.getAttribute('aria-label')) b.setAttribute('aria-label', sel.getAttribute('aria-label'));
     b.innerHTML = '<span></span>' + CARET;
     b.style.padding = cs.paddingTop !== '0px' ? cs.paddingTop + ' ' + cs.paddingRight : '10px 14px'; b.style.fontSize = cs.fontSize;

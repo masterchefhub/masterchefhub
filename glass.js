@@ -16,8 +16,8 @@
     var bar = document.querySelector('.topbar'); if (!bar || bar.querySelector('.mch-tools')) return;
     var links = bar.querySelector('.top-links');
     var box = document.createElement('div'); box.className = 'mch-tools';
-    box.innerHTML = '<a class="mch-pts" href="/points" aria-label="MCH Points" hidden><img src="/img/points.svg" alt="" width="22" height="22"><b>0</b><span>pts</span></a><button type="button" class="mch-theme" aria-label="Theme"></button>';
-    if (links) links.parentNode.insertBefore(box, links.nextSibling); else bar.appendChild(box);
+    box.innerHTML = '<a class="mch-pts" href="/points" aria-label="MCH Points"><img src="/img/points.svg" alt="" width="28" height="28"><em>MCH Points</em><b>0</b><i>+</i></a><button type="button" class="mch-theme" aria-label="Theme"></button>';
+    if (links) links.parentNode.insertBefore(box, links); else bar.appendChild(box);
     var tb = box.querySelector('.mch-theme');
     function paint() { var m = mode(); tb.innerHTML = m === 'dark' ? MOON : m === 'light' ? SUN : AUTO; tb.title = 'Theme: ' + (m === 'auto' ? 'automatic' : m === 'dark' ? 'night' : 'day') + ' (tap to change)'; }
     tb.onclick = function () { var n = { auto: 'dark', dark: 'light', light: 'auto' }[mode()]; try { LS.setItem('mch_theme', n); } catch (e) {} apply(); paint(); tb.classList.remove('spin'); void tb.offsetWidth; tb.classList.add('spin'); };
@@ -25,7 +25,7 @@
     var pill = box.querySelector('.mch-pts'), num = pill.querySelector('b');
     function show(n) { var old = +num.dataset.v || 0; num.dataset.v = n; pill.hidden = false; var t0 = performance.now(), d = 700; (function f(t) { var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); num.textContent = Math.round(old + (n - old) * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(f); })(t0); }
     var u = null; try { u = JSON.parse(LS.getItem('mch_user') || 'null'); } catch (e) {}
-    if (!u || !u.email) return;
+    if (!u || !u.email) { pill.href = '/login?next=/points'; num.textContent = 'Get'; num.dataset.v = 0; pill.classList.add('out'); return; }
     var c = 0; try { c = Number(JSON.parse(LS.getItem('mch_points') || '0')) || 0; } catch (e) {}
     show(c);
     import('/data.js').then(function (D) { return D.whenUser().then(function (cu) { if (!cu || !cu.email) return; return D.get('points', cu.email.toLowerCase()).then(function (p) { var b = (p && p.balance) || 0; try { LS.setItem('mch_points', JSON.stringify(b)); } catch (e) {} show(b); }); }); }).catch(function () {});

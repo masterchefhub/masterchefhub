@@ -1,19 +1,19 @@
-/* MCH Points. 1 point = 1 cent when you pay with them (100 points = $1).
+/* MCH Points. $1 = 225 points when you pay with them.
  * You earn points by redeeming a points coupon (or a points pack when card payments are on).
  * You spend them on free delivery, discounts, membership time, or to pay for an order. */
 import * as D from '/data.js';
 const bad = m => Object.assign(new Error(m), { mch: 1 });
-export const RATE = 100;
+export const RATE = 225;
 export const REWARDS = [
-  { id: 'ship', name: 'Free delivery', note: 'One order', cost: 400, doc: { type: 'ship', value: 0, name: 'Free delivery (points)' } },
-  { id: 'off5', name: '$5 off', note: 'Any order', cost: 500, doc: { type: 'amount', value: 5, name: '$5 off (points)' } },
-  { id: 'off10', name: '$10 off', note: 'Any order', cost: 900, doc: { type: 'amount', value: 10, name: '$10 off (points)' } },
-  { id: 'pct15', name: '15% off', note: 'Your food', cost: 1200, doc: { type: 'percent', value: 15, name: '15% off (points)' } },
-  { id: 'pct25', name: '25% off', note: 'Your food', cost: 2000, doc: { type: 'percent', value: 25, name: '25% off (points)' } }
+  { id: 'ship', name: 'Free delivery', note: 'One order', cost: 900, doc: { type: 'ship', value: 0, name: 'Free delivery (points)' } },
+  { id: 'off5', name: '$5 off', note: 'Any order', cost: 1100, doc: { type: 'amount', value: 5, name: '$5 off (points)' } },
+  { id: 'off10', name: '$10 off', note: 'Any order', cost: 2000, doc: { type: 'amount', value: 10, name: '$10 off (points)' } },
+  { id: 'pct15', name: '15% off', note: 'Your food', cost: 2700, doc: { type: 'percent', value: 15, name: '15% off (points)' } },
+  { id: 'pct25', name: '25% off', note: 'Your food', cost: 4500, doc: { type: 'percent', value: 25, name: '25% off (points)' } }
 ];
-export const MEMBER_COST = { 'sous-chef': 1500, 'head-chef': 2500, 'executive-chef': 4000 };
+export const MEMBER_COST = { 'sous-chef': 3400, 'head-chef': 5600, 'executive-chef': 9000 };
 export const MEMBER_NAME = { 'sous-chef': 'Sous Chef', 'head-chef': 'Head Chef', 'executive-chef': 'Executive Chef' };
-export const PACKS = [{ usd: 5, pts: 500 }, { usd: 10, pts: 1100 }, { usd: 25, pts: 3000 }, { usd: 50, pts: 6500 }];
+export const PACKS = [{ usd: 5, pts: 1000 }, { usd: 10, pts: 2250 }, { usd: 25, pts: 6000 }, { usd: 50, pts: 12500 }];
 export const fmt = n => Number(n || 0).toLocaleString('en-US');
 export const usd = pts => '$' + (Number(pts || 0) / RATE).toFixed(2);
 const key = 'mch_points';
