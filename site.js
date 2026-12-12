@@ -1175,7 +1175,7 @@ function cursorSet(on) {
   if (!curEl) {
     var st = document.createElement('style'); st.setAttribute('data-sk', '1');
     st.textContent = 'html.mch-cursor,html.mch-cursor *{cursor:none!important}html.mch-cursor input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),html.mch-cursor textarea{cursor:text!important}' +
-      '.mchc-dot,.mchc-ring{position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .25s}' +
+      '.mchc-dot,.mchc-ring{position:fixed;left:0;top:0;z-index:2147483640;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .25s}' +
       '.mchc-dot{width:7px;height:7px;margin:-3.5px;background:#fff;mix-blend-mode:difference}' +
       '.mchc-ring{width:34px;height:34px;margin:-17px;border:1.5px solid #fff;mix-blend-mode:difference;transition:opacity .25s,width .22s cubic-bezier(.2,.8,.2,1),height .22s cubic-bezier(.2,.8,.2,1),margin .22s cubic-bezier(.2,.8,.2,1),background .2s}' +
       '.mchc-ring.hot{width:54px;height:54px;margin:-27px;background:rgba(255,255,255,.14)}' +
@@ -1557,6 +1557,11 @@ try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js'; _dd.
     var b = build(cfg);
     if (!ov) { ov = document.createElement('div'); ov.id = 'mchClosed'; ov.setAttribute('role', 'alertdialog'); document.documentElement.appendChild(ov); document.documentElement.style.overflow = 'hidden'; }
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:' + b.bg + ';color:' + b.fg + ';display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Inter,system-ui,sans-serif;overflow:auto';
+    var cs = document.getElementById('mchClosedCur');
+    if (!cs) { cs = document.createElement('style'); cs.id = 'mchClosedCur'; document.head.appendChild(cs); }
+    var cf = b.bg === '#000' || b.bg === '#000000' || b.bg === 'black' ? '%23fff' : '%23000', cb = cf === '%23fff' ? '%23000' : '%23fff';
+    var arrow = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M4 2l18 12-8 2 5 9-4 2-5-9-6 5z' fill='" + cf + "' stroke='" + cb + "' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E\") 4 2, auto";
+    cs.textContent = 'html:not(.mch-cursor) #mchClosed,html:not(.mch-cursor) #mchClosed *{cursor:' + arrow + '!important}html:not(.mch-cursor) #mchClosed a,html:not(.mch-cursor) #mchClosed button{cursor:pointer!important}';
     ov.innerHTML = b.html; checked = false; check();
   }
   function hide(staff) {
