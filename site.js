@@ -1217,16 +1217,18 @@ function guard(D, u) {
   D.get('flags', em).then(function (f) {
     try { localStorage.setItem('mch_flags', JSON.stringify({ e: em, b: !!(f && f.banned) })); } catch (x) {}
     if (!f) return;
-    var box = function (h, p, btn, fn) {
+    var box = function (h, p, btn, fn, soft) {
       if (document.getElementById('mchGuard')) return;
       var d = document.createElement('div'); d.id = 'mchGuard'; d.setAttribute('role', 'alertdialog');
       d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:grid;place-items:center;padding:24px;font-family:Inter,system-ui,sans-serif;text-align:center';
       d.innerHTML = '<div style="max-width:420px"><h1 style="font-size:1.5rem;margin-bottom:12px;letter-spacing:.04em"></h1><p style="color:#bbb;line-height:1.6;margin-bottom:22px"></p><button type="button" style="background:#fff;color:#000;border:0;padding:13px 26px;font-weight:700;font-size:.95rem;cursor:pointer"></button></div>';
-      d.querySelector('h1').textContent = h; d.querySelector('p').textContent = p; var b = d.querySelector('button'); b.textContent = btn; b.onclick = fn;
+      d.querySelector('h1').textContent = h; if (soft === true || soft === false) { var ic = document.createElement('div'); ic.style.cssText = 'width:84px;height:84px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;font-size:2.4rem;font-weight:800;border:2px solid ' + (soft ? '#f5a623' : '#ff4d4f') + ';color:' + (soft ? '#f5a623' : '#ff4d4f') + ';box-shadow:0 0 60px ' + (soft ? 'rgba(245,166,35,.35)' : 'rgba(255,77,79,.4)') + ';animation:mchPulse 2.4s ease-in-out infinite'; ic.textContent = soft ? '||' : '!'; d.firstChild.insertBefore(ic, d.firstChild.firstChild); var sy = document.createElement('style'); sy.textContent = '@keyframes mchPulse{50%{transform:scale(1.07)}}'; d.appendChild(sy); } d.querySelector('p').textContent = p; var b = d.querySelector('button'); b.textContent = btn; b.onclick = fn;
       document.documentElement.appendChild(d); document.documentElement.style.overflow = 'hidden';
     };
-    if (f.banned) {
-      box('Account suspended', 'This account has been suspended' + (f.reason ? ': ' + f.reason : '.') + ' If you think this is a mistake, contact support@masterchefhub.com.', 'Sign out', function () { D.init().then(function (c) { return c.A.signOut(c.auth); }).catch(function () {}).then(function () { try { localStorage.removeItem('mch_user'); } catch (x) {} location.href = '/'; }); });
+    var susp = f.kind === 'suspend', until = Number(f.until) || 0, live = f.banned && (!until || until > Date.now());
+    if (live) {
+      var left = until ? Math.max(1, Math.ceil((until - Date.now()) / 86400000)) : 0;
+      box(susp ? 'Account suspended' : 'Account banned', (susp ? 'This account is suspended' + (left ? ' for ' + left + ' more day' + (left > 1 ? 's' : '') : ' for now') : 'This account has been banned') + (f.reason ? '. Reason: ' + String(f.reason).replace(/[.\s]+$/, '') + '.' : '.') + ' You are still signed in, but you cannot use the site. If you think this is a mistake, contact support@masterchefhub.com.', 'Sign out', function () { D.init().then(function (c) { return c.A.signOut(c.auth); }).catch(function () {}).then(function () { try { localStorage.removeItem('mch_user'); } catch (x) {} location.href = '/'; }); }, susp);
       return;
     }
     var w = Array.isArray(f.warnings) ? f.warnings : [], k = 'mch_warn_' + em, seen = 0;
@@ -1530,6 +1532,7 @@ setTimeout(function () {
 }, 900);
 
 /* one-click dropdowns everywhere */
+try { var _gl = document.createElement('script'); _gl.src = '/glass.js?v=1'; _gl.defer = true; document.head.appendChild(_gl); } catch (x) {}
 try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js?v=2'; _dd.defer = true; document.head.appendChild(_dd); } catch (x) {}
 
 /* Construction screen: when the owner closes the website, EVERYONE (logged in, members, customers) sees it,
