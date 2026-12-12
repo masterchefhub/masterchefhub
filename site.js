@@ -1530,7 +1530,7 @@ setTimeout(function () {
 }, 900);
 
 /* one-click dropdowns everywhere */
-try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js'; _dd.defer = true; document.head.appendChild(_dd); } catch (x) {}
+try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js?v=2'; _dd.defer = true; document.head.appendChild(_dd); } catch (x) {}
 
 /* Construction screen: when the owner closes the website, EVERYONE (logged in, members, customers) sees it,
    except the owner and the staff accounts the owner picked in Owner > Website. */
