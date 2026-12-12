@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="/loader.js"></script>
+<script src="/loader.js?v=2"></script>
 <title>Log in | MasterChefHub</title>
 <meta name="description" content="Log in or create your MasterChefHub account with email, Google, Apple or Microsoft.">
 <meta name="robots" content="noindex">
@@ -517,6 +517,7 @@ function success(user,title,message,extra){
 
 /* ---------- views / modes ---------- */
 function showView(v){
+  try{ if(v==='signed'&&window.MCHLoader&&MCHLoader.auth) MCHLoader.auth('Logging in'); }catch(e){}
   view=v;
   $('#v-auth').hidden=v!=='auth'; $('#v-forgot').hidden=v!=='forgot'; $('#v-setpw').hidden=v!=='setpw'; $('#v-signed').hidden=v!=='signed';
   if(v==='forgot'){ $('#femail').value=$('#email').value; setTimeout(()=>$('#femail').focus(),50); }
@@ -728,6 +729,7 @@ $('#spOut').addEventListener('click',async()=>{ pwUser=null; await doSignOut(tru
 
 /* ---------- signed-in actions ---------- */
 async function doSignOut(silent){
+  var _lo=null; try{ if(!silent&&window.MCHLoader&&MCHLoader.auth) _lo=MCHLoader.auth('Logging out',1500); }catch(e){}
   await saveSettingsNow();
   try{ if(auth&&fb) await fb.signOut(auth); }catch(e){}
   try{ localStorage.removeItem('mch_user'); }catch(e){}

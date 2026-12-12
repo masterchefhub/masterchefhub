@@ -157,12 +157,67 @@ function showMini() {
   return mini;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Chef hat loading screen with words, used for logging in, logging out and refreshing the home page */
+var ACSS = '.mla{position:fixed;inset:0;z-index:2147483200;background:#050507;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;opacity:0;transition:opacity .35s ease;overflow:hidden}' +
+'.mla.on{opacity:1}.mla.off{opacity:0;transition-duration:.45s}' +
+'.mla:before{content:"";position:absolute;inset:0;background:radial-gradient(600px 420px at 50% 42%,rgba(255,255,255,.12),transparent 65%),radial-gradient(500px 400px at 85% 90%,rgba(255,110,50,.16),transparent 65%),radial-gradient(500px 400px at 10% 90%,rgba(90,110,255,.16),transparent 65%)}' +
+'.mla *{box-sizing:border-box}' +
+'.mla-logo{position:relative;margin-bottom:22px;width:128px;height:128px;display:grid;place-items:center;animation:mlaPop .7s cubic-bezier(.2,.9,.3,1.3) both}' +
+'@keyframes mlaPop{from{opacity:0;transform:scale(.6) translateY(16px)}to{opacity:1;transform:none}}' +
+'.mla-ring{position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(255,255,255,.12);border-top-color:#fff;border-right-color:rgba(255,255,255,.5);animation:mlaSpin 1.1s linear infinite}' +
+'.mla-ring.b{inset:-28px;border-width:1.5px;border-top-color:rgba(255,255,255,.55);border-right-color:transparent;animation-duration:1.9s;animation-direction:reverse}' +
+'@keyframes mlaSpin{to{transform:rotate(360deg)}}' +
+'.mla-box{position:absolute;inset:0;border-radius:30px;background:#fff;box-shadow:0 0 70px rgba(255,255,255,.28),0 30px 60px -20px rgba(0,0,0,.8);animation:mlaGlow 2s ease-in-out infinite alternate}' +
+'@keyframes mlaGlow{to{box-shadow:0 0 110px rgba(255,255,255,.42),0 30px 60px -20px rgba(0,0,0,.8)}}' +
+'.mla-hat{position:relative;width:78px;height:78px;transform-origin:50% 90%;animation:mlaBob 1.5s cubic-bezier(.45,0,.3,1) infinite}' +
+'@keyframes mlaBob{0%,100%{transform:translateY(0) rotate(-6deg) scale(1)}25%{transform:translateY(-9px) rotate(0) scale(1.05,.97)}50%{transform:translateY(0) rotate(6deg) scale(.97,1.04)}75%{transform:translateY(-6px) rotate(0) scale(1.03)}}' +
+'.mla-hat svg{width:100%;height:100%;display:block}' +
+'.mla-st{position:absolute;top:-34px;width:7px;height:30px;border-radius:9px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.7));opacity:0;animation:mlaSt 2s ease-out infinite}' +
+'.mla-st:nth-child(1){left:36%;animation-delay:0s}.mla-st:nth-child(2){left:50%;animation-delay:.6s}.mla-st:nth-child(3){left:64%;animation-delay:1.2s}' +
+'@keyframes mlaSt{0%{opacity:0;transform:translateY(16px) scaleY(.5)}30%{opacity:.9}100%{opacity:0;transform:translateY(-26px) scaleY(1.2)}}' +
+'.mla-t{position:relative;font-weight:800;font-size:1.25rem;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;display:flex;align-items:baseline}' +
+'.mla-t u{text-decoration:none;display:inline-block;width:1.6em;text-align:left;letter-spacing:.1em}' +
+'.mla-s{position:relative;font-size:.8rem;color:#8d8d96;letter-spacing:.08em;margin-top:-10px;min-height:1.2em;transition:opacity .25s}' +
+'.mla-bar{position:relative;width:min(240px,60vw);height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}' +
+'.mla-bar i{position:absolute;inset:0;width:40%;border-radius:3px;background:#fff;animation:mlaBar 1.3s cubic-bezier(.5,0,.3,1) infinite}' +
+'@keyframes mlaBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}' +
+'html.mla-lock,html.mla-lock body{overflow:hidden!important}' +
+'@media(prefers-reduced-motion:reduce){.mla *{animation-duration:.001ms!important;animation-iteration-count:1!important}}';
+var curAuth = null;
+function authLoader(text, ms) {
+  if (curAuth && curAuth.el && curAuth.el.isConnected) { curAuth.set(text); if (ms) curAuth.end(ms); return curAuth; }
+  var st = document.createElement('style'); st.id = 'mla-css'; st.textContent = ACSS; (document.head || root).appendChild(st);
+  var el = document.createElement('div'); el.className = 'mla'; el.id = 'mchla'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+  var steps = { 'Logging in': ['Checking your account', 'Opening your kitchen', 'Almost there'], 'Logging out': ['Saving your cart', 'Closing the kitchen', 'See you soon'], 'Loading': ['Starting the kitchen', 'Setting the table', 'Plating your page'] };
+  el.innerHTML = '<div class="mla-logo"><i class="mla-ring b"></i><i class="mla-ring"></i><div class="mla-box"></div><div class="mla-hat"><i class="mla-st"></i><i class="mla-st"></i><i class="mla-st"></i>' +
+    '<svg viewBox="9 8 47 47"><defs><mask id="mlam" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M26 33.5v9M38 33.5v9" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/></mask></defs><g fill="#0a0a0a" mask="url(#mlam)"><circle cx="20.5" cy="25" r="9.5"/><circle cx="32" cy="20" r="11.5"/><circle cx="43.5" cy="25" r="9.5"/><rect x="17" y="25" width="30" height="19"/><rect x="17" y="47" width="30" height="8" rx="2.5"/></g></svg></div></div>' +
+    '<div class="mla-t"><span class="w"></span><u>.</u></div><div class="mla-s"></div><div class="mla-bar"><i></i></div>';
+  root.appendChild(el); root.classList.add('mla-lock');
+  var w = el.querySelector('.w'), dots = el.querySelector('u'), sub = el.querySelector('.mla-s'), n = 0, k = 0, list = [];
+  var dt = setInterval(function () { n = (n + 1) % 4; dots.textContent = '...'.slice(0, n) || ''; dots.style.visibility = n ? 'visible' : 'hidden'; }, 380);
+  var sbt = setInterval(function () { k = Math.min(k + 1, list.length - 1); sub.style.opacity = 0; setTimeout(function () { sub.textContent = list[k] || ''; sub.style.opacity = 1; }, 220); }, 1100);
+  var timer = 0;
+  var o = { el: el,
+    set: function (t) { w.textContent = t; list = steps[t] || []; k = 0; sub.textContent = list[0] || ''; },
+    end: function (after) { clearTimeout(timer); timer = setTimeout(o.finish, after); },
+    finish: function () { clearInterval(dt); clearInterval(sbt); el.classList.add('off'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); var c = document.getElementById('mla-css'); if (c && c.parentNode) c.parentNode.removeChild(c); root.classList.remove('mla-lock'); if (curAuth === o) curAuth = null; }, 480); } };
+  o.set(text); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
+  if (ms) o.end(ms);
+  curAuth = o; return o;
+}
+
 var pageLoaded = document.readyState === 'complete';
 var run = null;
 var MAX_WAIT = 3000;   /* never keep the visitor waiting longer than this */
 
 if (S.loader !== false) {
-  if (fresh) {
+  var isHome = location.pathname === '/' || location.pathname === '/index.html';
+  var isOut = /^\/login/.test(location.pathname) && /[?&]signout=1/.test(location.search);
+  if (isOut) { authLoader('Logging out', 1300); }
+  else if (fresh && isHome && !pageLoaded) { var hl = authLoader('Loading'), hT0 = Date.now(); run = { markLoaded: function () { hl.end(Math.max(0, (S.loaderFast ? 900 : 1500) - (Date.now() - hT0))); }, finish: function () { hl.end(0); } }; }
+  else if (fresh) {
     if (!pageLoaded) run = Loader(S.loaderFast ? 900 : 1600, false);   /* long enough to see the whole loading screen */
   } else if (!pageLoaded) {
     run = null;                  /* moving between tabs: no loading screen at all */
@@ -182,7 +237,7 @@ if (S.loader !== false) {
   
 }
 
-window.MCHLoader = { mini: function () { return S.loader === false ? null : showMini(); } };   /* tab changes show the loading animation */
+window.MCHLoader = { auth: function (t, ms) { return S.loader === false ? null : authLoader(t, ms); }, mini: function () { return S.loader === false ? null : showMini(); } };   /* tab changes show the loading animation */
 
 /* ---- tab changes: the page you are on fades out (0.3 s), the new page fades in (0.3 s) ---- */
 (function () {
@@ -197,9 +252,11 @@ window.MCHLoader = { mini: function () { return S.loader === false ? null : show
     if (u.pathname === location.pathname && u.search === location.search) return;   /* same page or #anchor */
     /* payment pages show their own loading screen: go straight there */
     if (/^\/(pay|checkout|secure|order-success)(\/|$)/.test(u.pathname)) return;
-    e.preventDefault(); busy = true; showMini();
-    setTimeout(function () { location.href = u.href; }, 550);
-    setTimeout(reset, 4000);   /* never stay stuck if the page did not change */
+    e.preventDefault(); busy = true;
+    var outgo = /[?&]signout=1/.test(u.search);
+    if (outgo) authLoader('Logging out'); else showMini();
+    setTimeout(function () { location.href = u.href; }, outgo ? 900 : 550);
+    setTimeout(function () { reset(); if (curAuth) curAuth.finish(); }, 4000);   /* never stay stuck if the page did not change */
   }, false);
   function reset() {
     busy = false;

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>try{var __d=JSON.parse(sessionStorage.getItem("mch_ck")||"null");if(!__d||!__d.lines||!__d.lines.length||Date.now()-__d.t>2*3600*1000)location.replace("/");}catch(e){location.replace("/");}</script>
-<script src="/loader.js"></script>
+<script src="/loader.js?v=2"></script>
 <title>Checkout | MasterChefHub</title>
 <meta name="description" content="Review your order and pay.">
 <meta name="robots" content="noindex">
@@ -153,6 +153,16 @@ footer ul a:hover{text-decoration:underline}
 .pi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:1.2rem;flex-shrink:0}.cashi{background:#1f9d55;color:#fff}
 @media(max-width:560px){.payr{grid-template-columns:1fr}}
 .ptsrow{display:flex;gap:12px;align-items:center;border:2px solid #0a0a0a;padding:14px;background:#fff;font-size:.95rem;line-height:1.4}.ptsrow.on{cursor:pointer}.ptsrow.on:hover{background:#f4f4f1}.ptsrow input{width:20px;height:20px;accent-color:#000;flex:none}.ptsrow img{flex:none}
+.payopts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.payopts{grid-template-columns:1fr}}
+.payopt{display:flex;align-items:center;gap:12px;padding:14px 16px;border:2px solid #d8d8d3;border-radius:16px;background:rgba(255,255,255,.7);cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s}
+.payopt:hover:not(.dis){transform:translateY(-2px);box-shadow:0 14px 28px -16px rgba(0,0,0,.4)}
+.payopt.on{border-color:#0a0a0a;background:#fff;box-shadow:0 0 0 4px rgba(10,10,10,.07)}
+.payopt.dis{opacity:.6;cursor:not-allowed}
+.payopt input{position:absolute;opacity:0;pointer-events:none}
+.payopt .pi{width:46px;height:46px;border-radius:14px;background:#0a0a0a;color:#fff;display:grid;place-items:center;flex:none}
+.payopt .pi svg{width:24px;height:24px}.payopt .pi img{width:30px;height:30px}
+.payopt .pt{display:grid;gap:2px;font-size:.84rem;color:#555;line-height:1.35}.payopt .pt b{font-size:1rem;color:#0a0a0a}
 </style>
 <link rel="stylesheet" href="/site.css?v=7">
 <style>
@@ -378,11 +388,13 @@ $('#ckBody').innerHTML =
 
 function ptsUI() {
   const b = $('#ptsbox'); if (!b) return;
-  if (isFree || total <= 0 || !ptsBal) { b.innerHTML = ''; usePts = false; return; }
-  const ok = ptsBal >= ptsNeed();
-  if (!ok) { usePts = false; b.innerHTML = '<div class="cksec">MCH Points</div><div class="ptsrow"><img src="/img/points.svg" alt="" width="26" height="26"><span>You have <b>' + PL.fmt(ptsBal) + '</b> points. You need ' + PL.fmt(ptsNeed() - ptsBal) + ' more to pay for this order.</span></div>'; return; }
-  b.innerHTML = '<div class="cksec">MCH Points</div><label class="ptsrow on"><input type="checkbox" id="ptsuse"' + (usePts ? ' checked' : '') + '><img src="/img/points.svg" alt="" width="26" height="26"><span>Pay with MCH Points. This order costs <b>' + PL.fmt(ptsNeed()) + '</b> points. You have ' + PL.fmt(ptsBal) + '.</span></label>';
-  $('#ptsuse').onchange = e => { usePts = e.target.checked; bill(); };
+  if (isFree || total <= 0) { b.innerHTML = ''; usePts = false; return; }
+  const need = ptsNeed(), ok = ptsBal >= need;
+  if (!ok) usePts = false;
+  b.innerHTML = '<div class="cksec">How do you want to pay?</div><div class="payopts">' +
+    '<label class="payopt' + (!usePts ? ' on' : '') + '"><input type="radio" name="paym" value="money"' + (!usePts ? ' checked' : '') + '><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><span class="pt"><b>Money</b><small>Pay ' + money(total) + ' by card</small></span></label>' +
+    '<label class="payopt' + (usePts ? ' on' : '') + (ok ? '' : ' dis') + '"><input type="radio" name="paym" value="pts"' + (usePts ? ' checked' : '') + (ok ? '' : ' disabled') + '><span class="pi"><img src="/img/points.svg" alt="" width="30" height="30"></span><span class="pt"><b>MCH Points</b><small>' + (ok ? 'Pay ' + PL.fmt(need) + ' points. You have ' + PL.fmt(ptsBal) + '.' : 'Need ' + PL.fmt(need) + '. You have ' + PL.fmt(ptsBal) + ' (' + PL.fmt(need - ptsBal) + ' short). <a href="/points" style="text-decoration:underline">Get points</a>') + '</small></span></label></div>';
+  b.querySelectorAll('input[name=paym]').forEach(r => r.onchange = e => { usePts = e.target.value === 'pts'; bill(); });
 }
 function bill() {
   $('#bill').innerHTML = '<div class="tot"><div><span>Food</span><span>' + money(s) + '</span></div>' +
