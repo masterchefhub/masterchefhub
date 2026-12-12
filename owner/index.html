@@ -208,7 +208,7 @@ function gate() {
 }
 
 /* ---------- the dashboard ---------- */
-const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['coupons', 'Coupons and free food'], ['accounts', 'Accounts'], ['staff', 'Staff and roles'], ['stock', 'Stock'], ['chats', 'Chats'], ['messages', 'Messages'], ['website', 'Website']];
+const TABS = [['overview', 'Overview'], ['orders', 'Orders'], ['coupons', 'Coupons and free food'], ['accounts', 'Accounts'], ['staff', 'Staff and roles'], ['stock', 'Stock'], ['chats', 'Chats'], ['messages', 'Messages'], ['website', 'Website'], ['announce', 'Announcements']];
 const views = {};
 function start() {
   app.innerHTML = '<nav class="tabs" id="tabs">' + TABS.map(t => '<button type="button" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</nav><main id="view"></main>';
@@ -637,6 +637,27 @@ views.website = async v => {
     $('#sxa').onclick = async () => { const em = $('#sx').value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { toast('Type a valid email'); return; } try { await D.setDoc('siteaccess', em, { email: em, at: Date.now() }, false); acc.push({ id: em }); toast(em + ' can see the site'); draw(); } catch (er) { toast(D.explain(er)); } };
   };
   draw();
+};
+
+
+/* ---- announcements: a slim bar across the top of every page ---- */
+views.announce = async v => {
+  let a = {}; try { a = (await D.get('site', 'announce')) || {}; } catch (e) {}
+  const COLORS = { black: ['#0a0a0a', '#fff', 'Black'], white: ['#ffffff', '#0a0a0a', 'White'], orange: ['#ff5a1f', '#fff', 'Orange'], green: ['#0a7a3d', '#fff', 'Green'], red: ['#c0262d', '#fff', 'Red'], blue: ['#2457ff', '#fff', 'Blue'] };
+  const lab = 'display:block;font-weight:700;margin:12px 0 6px';
+  v.innerHTML = '<h1>Announcements</h1><p class="sub">A bar across the top of every page. Use it for sales, holiday hours, delays or news. Customers can close it; a new message shows again.</p>' +
+    '<div class="card"><h2>Top bar</h2><div class="grid2"><div style="grid-column:1/-1"><label style="' + lab + '">Message</label><input type="text" id="an-t" maxlength="140" value="' + esc(a.text || '') + '" placeholder="Free delivery this weekend on orders over $30"></div>' +
+    '<div><label style="' + lab + '">Link (optional)</label><input type="text" id="an-l" maxlength="200" value="' + esc(a.link || '') + '" placeholder="/food"></div>' +
+    '<div><label style="' + lab + '">Link words</label><input type="text" id="an-lt" maxlength="30" value="' + esc(a.linkText || 'Learn more') + '"></div>' +
+    '<div><label style="' + lab + '">Color</label><select id="an-c">' + Object.keys(COLORS).map(k => '<option value="' + k + '"' + ((a.color || 'black') === k ? ' selected' : '') + '>' + COLORS[k][2] + '</option>').join('') + '</select></div>' +
+    '<div><label style="' + lab + '">Who sees it</label><select id="an-w"><option value="all"' + (a.who !== 'members' ? ' selected' : '') + '>Everyone</option><option value="members"' + (a.who === 'members' ? ' selected' : '') + '>Members only</option></select></div></div>' +
+    '<label style="display:flex;gap:8px;align-items:center;margin:14px 0"><input type="checkbox" id="an-on"' + (a.on ? ' checked' : '') + '> Show the bar</label>' +
+    '<h3 style="margin:10px 0 8px">Preview</h3><div id="an-pv" style="padding:11px 16px;text-align:center;font-weight:700;font-size:.9rem;border-radius:10px;border:1px solid #e6e6e2"></div>' +
+    '<div class="row" style="margin-top:16px;gap:10px"><button class="btn fill" id="an-s" type="button">Save</button><button class="btn" id="an-x" type="button">Turn off</button></div></div>';
+  const pv = () => { const c = COLORS[$('#an-c').value] || COLORS.black, e = $('#an-pv'); e.style.background = c[0]; e.style.color = c[1]; e.textContent = ($('#an-t').value || 'Your message shows here') + ($('#an-l').value ? '  ' + ($('#an-lt').value || 'Learn more') + ' >' : ''); };
+  v.querySelectorAll('input,select').forEach(i => { i.oninput = pv; i.onchange = pv; }); pv();
+  const save = async on => { const d = { text: $('#an-t').value.trim(), link: $('#an-l').value.trim(), linkText: $('#an-lt').value.trim() || 'Learn more', color: $('#an-c').value, who: $('#an-w').value, on: on && !!$('#an-t').value.trim(), v: Date.now(), by: 'owner' }; try { await D.setDoc('site', 'announce', d, false); $('#an-on').checked = d.on; toast(d.on ? 'Announcement is live' : 'Announcement is off'); } catch (e) { toast(D.explain(e)); } };
+  $('#an-s').onclick = () => save($('#an-on').checked); $('#an-x').onclick = () => save(false);
 };
 
 /* ---- messages ---- */
