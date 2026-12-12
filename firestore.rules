@@ -17,7 +17,7 @@ service cloud.firestore {
         : (c.type == 'percent' && c.value == 25) ? 4500 : 0;
     }
     function memberCost(plan) {
-      return plan == 'sous-chef' ? 3400 : plan == 'head-chef' ? 5600 : plan == 'executive-chef' ? 9000 : 0;
+      return plan == 'sous-chef' ? 4380 : plan == 'head-chef' ? 10450 : plan == 'executive-chef' ? 21300 : 0;
     }
     /* a points coupon was used in the same save, and the balance went up by exactly its value */
     function earnCoupon(code, oldBal, newBal) {

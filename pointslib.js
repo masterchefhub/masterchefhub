@@ -1,9 +1,9 @@
-/* MCH Points. $1 = 225 points when you pay with them.
+/* MCH Points. $1 = 215 points when you pay with them.
  * You earn points by redeeming a points coupon (or a points pack when card payments are on).
  * You spend them on free delivery, discounts, membership time, or to pay for an order. */
 import * as D from '/data.js';
 const bad = m => Object.assign(new Error(m), { mch: 1 });
-export const RATE = 225;
+export const RATE = 215;
 export const REWARDS = [
   { id: 'ship', name: 'Free delivery', note: 'One order', cost: 900, doc: { type: 'ship', value: 0, name: 'Free delivery (points)' } },
   { id: 'off5', name: '$5 off', note: 'Any order', cost: 1100, doc: { type: 'amount', value: 5, name: '$5 off (points)' } },
@@ -11,15 +11,16 @@ export const REWARDS = [
   { id: 'pct15', name: '15% off', note: 'Your food', cost: 2700, doc: { type: 'percent', value: 15, name: '15% off (points)' } },
   { id: 'pct25', name: '25% off', note: 'Your food', cost: 4500, doc: { type: 'percent', value: 25, name: '25% off (points)' } }
 ];
-export const MEMBER_COST = { 'sous-chef': 3400, 'head-chef': 5600, 'executive-chef': 9000 };
+export const MEMBER_COST = { 'sous-chef': 4380, 'head-chef': 10450, 'executive-chef': 21300 };
 export const MEMBER_NAME = { 'sous-chef': 'Sous Chef', 'head-chef': 'Head Chef', 'executive-chef': 'Executive Chef' };
 export const PACKS = [
-  { usd: 2, pts: 450, name: 'Pocket change', art: 'coins' },
-  { usd: 5, pts: 1150, name: 'Coin stack', art: 'stack' },
-  { usd: 10, pts: 2350, name: 'Two stacks', art: 'stacks' },
-  { usd: 25, pts: 6250, name: 'Coin bag', art: 'bag' },
-  { usd: 50, pts: 12500, name: 'Treasure chest', art: 'chest' },
-  { usd: 100, pts: 25000, name: 'The vault', art: 'safe' }
+  { usd: 2, pts: 430, name: 'Pocket change', art: 'coins' },
+  { usd: 5, pts: 1090, name: 'Coin stack', art: 'stack' },
+  { usd: 10, pts: 2210, name: 'Two stacks', art: 'stacks' },
+  { usd: 20, pts: 4380, name: 'Coin bag', art: 'bag' },
+  { usd: 25, pts: 4740, name: 'Two bags', art: 'sacks' },
+  { usd: 50, pts: 10450, name: 'Treasure chest', art: 'chest' },
+  { usd: 100, pts: 21300, name: 'The vault', art: 'safe' }
 ];
 export const fmt = n => Number(n || 0).toLocaleString('en-US');
 export const usd = pts => '$' + (Number(pts || 0) / RATE).toFixed(2);
