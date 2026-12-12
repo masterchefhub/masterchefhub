@@ -1562,7 +1562,7 @@ try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js'; _dd.
     if (!cs) { cs = document.createElement('style'); cs.id = 'mchClosedCur'; document.head.appendChild(cs); }
     var pf = b.bg === '#000' ? '%23fff' : '%23000', pb = b.bg === '#000' ? '%23000' : '%23fff';
     var arrow = 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 28 28%27%3E%3Cpath d=%27M4 2l18 12-8 2 5 9-4 2-5-9-6 5z%27 fill=%27' + pf + '%27 stroke=%27' + pb + '%27 stroke-width=%271.5%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") 4 2, default';
-    cs.textContent = 'html.mch-closed,html.mch-closed body,html.mch-closed #mchClosed,html.mch-closed #mchClosed *{cursor:' + arrow + '!important}html.mch-closed #mchClosed a,html.mch-closed #mchClosed button{cursor:pointer!important}html.mch-closed .mchc-dot,html.mch-closed .mchc-ring{display:none!important}';
+    cs.textContent = 'html.mch-closed,html.mch-closed.mch-cursor,html.mch-closed.mch-cursor *,html.mch-closed body,html.mch-closed #mchClosed,html.mch-closed.mch-cursor #mchClosed *{cursor:' + arrow + '!important}html.mch-closed.mch-cursor #mchClosed a,html.mch-closed.mch-cursor #mchClosed button,html.mch-closed #mchClosed a,html.mch-closed #mchClosed button{cursor:pointer!important}html.mch-closed .mchc-dot,html.mch-closed .mchc-ring{display:none!important}';
     document.documentElement.classList.add('mch-closed');
     ov.innerHTML = b.html; checked = false; check();
   }
