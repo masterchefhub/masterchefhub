@@ -14,7 +14,7 @@
 
   function mount() {
     if (/^\/(login|auth-action|pay|secure)(\/|$)/.test(location.pathname)) return;
-    var bar = document.querySelector('.topbar'), own = !bar && document.querySelector('.top'); if (document.querySelector('.mch-tools')) return;
+    var bar = document.querySelector('.topbar'), own = !bar && document.querySelector('.top'); var cur = (bar || own || document.body).querySelector('.mch-tools'); if (cur || (!bar && !own && document.querySelector('.mch-tools'))) return;
     if (!bar) { var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = '/pointsbar.css?v=1'; document.head.appendChild(lk); }
     var links = bar && bar.querySelector('.top-links');
     var box = document.createElement('div'); box.className = 'mch-tools';
@@ -55,6 +55,12 @@
     d.style.cssText = 'width:' + s + 'px;height:' + s + 'px;left:' + (e.clientX - r.left - s / 2) + 'px;top:' + (e.clientY - r.top - s / 2) + 'px';
     var cs = getComputedStyle(b); if (cs.position === 'static') b.style.position = 'relative'; b.style.overflow = 'hidden'; b.appendChild(d); setTimeout(function () { d.remove(); }, 650);
   }, { passive: true });
-  function go() { mount(); initAnim(); }
+  function go() {
+    mount(); initAnim();
+    /* the site swaps pages without a full reload, so put the points bar back whenever the top bar is replaced */
+    var t = 0, fix = function () { t = 0; var tb = document.querySelector('.topbar'), ow = document.querySelector('.top'); if ((tb && !tb.querySelector('.mch-tools')) || (!tb && !ow && !document.querySelector('.mch-tools')) || (ow && !tb && !ow.querySelector('.mch-tools'))) { var f = document.querySelector('.mch-tools.float'); if (f && (tb || ow)) f.remove(); mount(); } };
+    new MutationObserver(function () { if (!t) t = setTimeout(fix, 80); }).observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener('pageshow', fix); window.addEventListener('popstate', function () { setTimeout(fix, 200); });
+  }
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
