@@ -1,0 +1,12 @@
+/* MCH Points bar for pages that have no top bar of their own */
+.mch-tools{display:flex;align-items:center;gap:8px;flex-shrink:0;font-family:Inter,system-ui,sans-serif}
+.mch-tools.float{position:fixed;top:14px;right:14px;z-index:900}
+.mch-pts{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 8px;min-width:170px;border-radius:99px;background:linear-gradient(180deg,#2c2c31,#0a0a0a);color:#fff;font-weight:800;font-size:.92rem;text-decoration:none;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px -10px rgba(0,0,0,.7);transition:transform .25s cubic-bezier(.2,.8,.2,1);white-space:nowrap}
+.mch-pts:hover{transform:translateY(-2px) scale(1.03)}
+.mch-pts img{width:28px;height:28px;border-radius:50%}
+.mch-pts em{font-style:normal;font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;opacity:.65;font-weight:700}
+.mch-pts b{font-size:1.05rem;margin-left:auto}
+.mch-pts i{width:30px;height:30px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:1.1rem}
+.mch-pts.out i{display:none}.mch-pts.out b{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+.mch-theme{display:none}
+@media(max-width:640px){.mch-pts em{display:none}.mch-pts{min-width:0;padding:0 14px 0 6px}.mch-pts i{display:none}}

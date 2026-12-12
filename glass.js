@@ -13,11 +13,15 @@
   var AUTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>';
 
   function mount() {
-    var bar = document.querySelector('.topbar'); if (!bar || bar.querySelector('.mch-tools')) return;
-    var links = bar.querySelector('.top-links');
+    if (/^\/(login|auth-action|pay|secure)(\/|$)/.test(location.pathname)) return;
+    var bar = document.querySelector('.topbar'), own = !bar && document.querySelector('.top'); if (document.querySelector('.mch-tools')) return;
+    if (!bar) { var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = '/pointsbar.css?v=1'; document.head.appendChild(lk); }
+    var links = bar && bar.querySelector('.top-links');
     var box = document.createElement('div'); box.className = 'mch-tools';
     box.innerHTML = '<a class="mch-pts" href="/points" aria-label="MCH Points"><img src="/img/points.svg" alt="" width="28" height="28"><em>MCH Points</em><b>0</b><i>+</i></a><button type="button" class="mch-theme" aria-label="Theme"></button>';
-    if (links) links.parentNode.insertBefore(box, links); else bar.appendChild(box);
+    if (bar) { if (links) links.parentNode.insertBefore(box, links); else bar.appendChild(box); }
+    else if (own) { var ob = own.querySelector('a'); own.insertBefore(box, ob || null); box.style.marginLeft = 'auto'; if (ob) ob.style.marginLeft = '0'; }
+    else { box.classList.add('float'); document.body.appendChild(box); }
     var tb = box.querySelector('.mch-theme');
     function paint() { var m = mode(); tb.innerHTML = m === 'dark' ? MOON : m === 'light' ? SUN : AUTO; tb.title = 'Theme: ' + (m === 'auto' ? 'automatic' : m === 'dark' ? 'night' : 'day') + ' (tap to change)'; }
     tb.onclick = function () { var n = { auto: 'dark', dark: 'light', light: 'auto' }[mode()]; try { LS.setItem('mch_theme', n); } catch (e) {} apply(); paint(); tb.classList.remove('spin'); void tb.offsetWidth; tb.classList.add('spin'); };

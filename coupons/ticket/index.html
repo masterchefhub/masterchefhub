@@ -69,5 +69,6 @@ if (q.get('clean')) document.body.classList.add('clean');
 const fit = () => { const t = $('#t'), w = $('#fit').clientWidth, k = Math.min(1, (w - 8) / 1212); t.style.transform = 'scale(' + k + ')'; $('#fit').style.height = (792 * k) + 'px'; $('#fit').style.alignItems = 'flex-start'; t.style.marginRight = (-(1212 * (1 - k))) + 'px'; };
 if (!q.get('clean')) { fit(); addEventListener('resize', fit); }
 </script>
+<script src="/glass.js?v=3" defer></script>
 </body>
 </html>
