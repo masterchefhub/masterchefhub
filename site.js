@@ -1557,15 +1557,24 @@ try { var _dd = document.createElement('script'); _dd.src = '/dropdown.js'; _dd.
     var b = build(cfg);
     if (!ov) { ov = document.createElement('div'); ov.id = 'mchClosed'; ov.setAttribute('role', 'alertdialog'); document.documentElement.appendChild(ov); document.documentElement.style.overflow = 'hidden'; }
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:' + b.bg + ';color:' + b.fg + ';display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Inter,system-ui,sans-serif;overflow:auto';
-    var cs = document.getElementById('mchClosedCur');
+    /* own always-visible pointer inside the screen (white on black, black on white) */
+    var cs = document.getElementById('mchClosedCur'); if (cs) cs.textContent = '';
     if (!cs) { cs = document.createElement('style'); cs.id = 'mchClosedCur'; document.head.appendChild(cs); }
-    var cf = b.bg === '#000' || b.bg === '#000000' || b.bg === 'black' ? '%23fff' : '%23000', cb = cf === '%23fff' ? '%23000' : '%23fff';
-    var arrow = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M4 2l18 12-8 2 5 9-4 2-5-9-6 5z' fill='" + cf + "' stroke='" + cb + "' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E\") 4 2, auto";
-    cs.textContent = 'html:not(.mch-cursor) #mchClosed,html:not(.mch-cursor) #mchClosed *{cursor:' + arrow + '!important}html:not(.mch-cursor) #mchClosed a,html:not(.mch-cursor) #mchClosed button{cursor:pointer!important}';
+    cs.textContent = '#mchClosed,#mchClosed *{cursor:none!important}#mchClosed a,#mchClosed button,#mchClosed input{cursor:none!important}.mchc-dot,.mchc-ring,.mchc-in .mchc-dot,.mchc-in .mchc-ring{display:none!important}';
+    var pt = document.getElementById('mchClosedPt'); if (pt) pt.remove();
+    pt = document.createElement('div'); pt.id = 'mchClosedPt';
+    var pf = b.bg === '#000' ? '#fff' : '#000', pb = b.bg === '#000' ? '#000' : '#fff';
+    pt.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;width:26px;height:26px;opacity:0;transform:translate(-100px,-100px)';
+    pt.innerHTML = '<svg width="26" height="26" viewBox="0 0 28 28"><path d="M4 2l18 12-8 2 5 9-4 2-5-9-6 5z" fill="' + pf + '" stroke="' + pb + '" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    document.documentElement.appendChild(pt);
+    if (!window.__mchPtOn) { window.__mchPtOn = 1;
+      document.addEventListener('mousemove', function (e) { var q = document.getElementById('mchClosedPt'); if (!q) return; q.style.opacity = 1; q.style.transform = 'translate(' + (e.clientX - 4) + 'px,' + (e.clientY - 2) + 'px)'; }, true);
+    }
     ov.innerHTML = b.html; checked = false; check();
   }
   function hide(staff) {
     if (ov) { ov.remove(); ov = null; document.documentElement.style.overflow = ''; }
+    var q1 = document.getElementById('mchClosedPt'); if (q1) q1.remove(); var q2 = document.getElementById('mchClosedCur'); if (q2) q2.textContent = '';
     if (staff && !bar) {
       bar = document.createElement('div');
       bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#000;color:#fff;text-align:center;padding:8px 12px;font:700 .8rem Inter,system-ui,sans-serif;letter-spacing:.06em';
