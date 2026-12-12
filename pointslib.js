@@ -13,7 +13,14 @@ export const REWARDS = [
 ];
 export const MEMBER_COST = { 'sous-chef': 3400, 'head-chef': 5600, 'executive-chef': 9000 };
 export const MEMBER_NAME = { 'sous-chef': 'Sous Chef', 'head-chef': 'Head Chef', 'executive-chef': 'Executive Chef' };
-export const PACKS = [{ usd: 5, pts: 1000 }, { usd: 10, pts: 2250 }, { usd: 25, pts: 6000 }, { usd: 50, pts: 12500 }];
+export const PACKS = [
+  { usd: 2, pts: 450, name: 'Pocket change', art: 'coins' },
+  { usd: 5, pts: 1150, name: 'Coin stack', art: 'stack' },
+  { usd: 10, pts: 2350, name: 'Two stacks', art: 'stacks' },
+  { usd: 25, pts: 6250, name: 'Coin bag', art: 'bag' },
+  { usd: 50, pts: 12500, name: 'Treasure chest', art: 'chest' },
+  { usd: 100, pts: 25000, name: 'The vault', art: 'safe' }
+];
 export const fmt = n => Number(n || 0).toLocaleString('en-US');
 export const usd = pts => '$' + (Number(pts || 0) / RATE).toFixed(2);
 const key = 'mch_points';

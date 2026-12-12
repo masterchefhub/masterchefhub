@@ -133,6 +133,20 @@ footer ul a:hover{text-decoration:underline}
 .lnav a{padding:9px 18px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:.88rem;transition:.2s}
 .lnav a:hover{border-color:var(--ink)}.lnav a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 @media(max-width:600px){.doc section{padding:20px 18px}}
+
+.pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.pk{position:relative;background:rgba(255,255,255,.7);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.9);border-radius:24px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05),0 20px 44px -24px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.pk:hover{transform:translateY(-6px);box-shadow:0 34px 60px -26px rgba(0,0,0,.45)}
+.pk.pop{outline:2px solid #0a0a0a;outline-offset:-2px}
+.pk .art{position:relative;background:radial-gradient(120% 90% at 50% 0,#2e2e34,#050507);padding:18px 14px 8px;display:grid;place-items:center}
+.pk .pa{width:100%;max-width:190px;height:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.5));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.pk:hover .pa{transform:scale(1.08) translateY(-3px)}
+.pk .sparkle{animation:tw 2.4s ease-in-out infinite}@keyframes tw{50%{opacity:.25}}
+.pk .flag{position:absolute;top:12px;left:12px;background:#fff;color:#000;font-size:.62rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:99px;z-index:1}
+.pk .pb{padding:16px 18px 18px;display:grid;gap:4px}
+.pk .pn{font-weight:800;font-size:1.05rem}.pk .pp{color:#444;font-size:.9rem}.pk .pp b{font-size:1.5rem;letter-spacing:-.02em;color:#0a0a0a}
+.pk .bn{font-size:.72rem;font-weight:800;color:#0a7a3d;letter-spacing:.04em}.pk .bn.off{color:#8a8a8a}
+.pk button{margin-top:10px;border:0;border-radius:99px;background:linear-gradient(180deg,#2c2c31,#0a0a0a);color:#fff;font:800 .9rem Inter,sans-serif;padding:13px;cursor:not-allowed;opacity:.85}
 </style>
 <link rel="stylesheet" href="/site.css?v=7">
 <style>
@@ -284,6 +298,19 @@ footer ul a:hover{text-decoration:underline}
 <script src="/site.js?v=12"></script>
 <script>window.sfx=window.sfx||{hover(){},click(){},on(){},off(){},open(){},heart(){},success(){},whoops(){},boing(){}};</script>
 <script type="module">
+const CI = '/img/points.svg';
+const coinI = (x, y, r, rot) => '<image href="' + CI + '" x="' + (x - r) + '" y="' + (y - r) + '" width="' + (2 * r) + '" height="' + (2 * r) + '"' + (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '/>';
+const stackS = (cx, base, n, w) => { let h = '', ch = 9; for (let i = 0; i < n; i++) { const y = base - (i + 1) * ch; h += '<rect x="' + (cx - w) + '" y="' + y + '" width="' + 2 * w + '" height="' + ch + '" fill="#111" stroke="#fff" stroke-width="1.6"/><rect x="' + (cx - w + 4) + '" y="' + (y + 3.5) + '" width="' + (2 * w - 8) + '" height="2" fill="#fff" opacity=".55"/>'; } const ty = base - n * ch; return h + '<ellipse cx="' + cx + '" cy="' + ty + '" rx="' + w + '" ry="6" fill="#222" stroke="#fff" stroke-width="1.6"/><ellipse cx="' + cx + '" cy="' + ty + '" rx="' + (w - 6) + '" ry="3.4" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>'; };
+const ART = {
+  coins: () => coinI(46, 78, 22, -12) + coinI(86, 64, 26, 8) + coinI(116, 86, 20, 18),
+  stack: () => stackS(80, 104, 5, 30) + coinI(122, 96, 14, 14),
+  stacks: () => stackS(52, 104, 6, 26) + stackS(104, 104, 4, 26) + coinI(132, 94, 15, 12),
+  bag: () => '<ellipse cx="80" cy="102" rx="46" ry="7" fill="#000" opacity=".35"/><path d="M52 98c-12-22-6-44 14-54l-6-14 12 6 8-8 8 8 12-6-6 14c20 10 26 32 14 54z" fill="#f2f2f2" stroke="#fff"/><path d="M70 40c6 5 14 5 20 0" fill="none" stroke="#111" stroke-width="3"/><circle cx="80" cy="72" r="15" fill="#111"/>' + '<g transform="translate(80 72) scale(.2) translate(-64 -64)">' + '<circle cx="64" cy="64" r="58" fill="none" stroke="#fff" stroke-width="8"/></g><text x="80" y="78" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Inter,Arial">MCH</text>' + coinI(40, 100, 11, 10) + coinI(122, 98, 12, -14),
+  chest: () => '<ellipse cx="80" cy="106" rx="56" ry="7" fill="#000" opacity=".35"/><rect x="30" y="64" width="100" height="40" rx="5" fill="#111" stroke="#fff" stroke-width="2"/><path d="M30 64c0-26 100-26 100 0z" fill="#1b1b1b" stroke="#fff" stroke-width="2"/><rect x="30" y="76" width="100" height="5" fill="#fff" opacity=".8"/><rect x="72" y="70" width="16" height="22" rx="3" fill="#fff"/><circle cx="80" cy="80" r="3" fill="#111"/>' + coinI(46, 50, 13, -10) + coinI(80, 38, 15, 6) + coinI(114, 52, 13, 16),
+  safe: () => '<ellipse cx="80" cy="108" rx="58" ry="6" fill="#000" opacity=".4"/><rect x="26" y="20" width="108" height="86" rx="8" fill="#121212" stroke="#fff" stroke-width="2.5"/><rect x="34" y="28" width="92" height="70" rx="5" fill="#1d1d1d" stroke="#fff" stroke-width="1.2" opacity=".9"/><circle cx="80" cy="63" r="22" fill="#0a0a0a" stroke="#fff" stroke-width="3"/><circle cx="80" cy="63" r="14" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 4"/><path d="M80 63 90 53" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="63" r="3" fill="#fff"/><rect x="108" y="56" width="12" height="14" rx="2" fill="#fff" opacity=".85"/><rect x="34" y="106" width="14" height="6" fill="#fff"/><rect x="112" y="106" width="14" height="6" fill="#fff"/>' + '<g class="sparkle"><path d="M142 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff"/><path d="M16 34l1.5 4.5 4.5 1.5-4.5 1.5L16 46l-1.5-4.5L10 40l4.5-1.5z" fill="#fff"/></g>'
+};
+const artSvg = k => '<svg viewBox="0 0 160 116" class="pa" aria-hidden="true">' + (ART[k] ? ART[k]() : ART.coins()) + '</svg>';
+
 import * as D from '/data.js';
 import * as PL from '/pointslib.js';
 const $ = s => document.querySelector(s), esc = D.esc, root = $('#pc');
@@ -293,12 +320,12 @@ const draw = () => {
   const b = P.balance || 0;
   const rw = PL.REWARDS.map(r => '<div class="it"><h3>' + esc(r.name) + '</h3><p>' + esc(r.note) + '</p><div class="c">' + coin + PL.fmt(r.cost) + '</div><button type="button" data-r="' + r.id + '"' + (b < r.cost ? ' disabled' : '') + '>' + (b < r.cost ? 'Need ' + PL.fmt(r.cost - b) + ' more' : 'Get it') + '</button></div>').join('');
   const mm = Object.keys(PL.MEMBER_COST).map(k => '<div class="it"><h3>' + esc(PL.MEMBER_NAME[k]) + '</h3><p>31 days of membership. Unlocks member prices and exclusives.</p><div class="c">' + coin + PL.fmt(PL.MEMBER_COST[k]) + '</div><button type="button" data-m="' + k + '"' + (b < PL.MEMBER_COST[k] ? ' disabled' : '') + '>' + (b < PL.MEMBER_COST[k] ? 'Need ' + PL.fmt(PL.MEMBER_COST[k] - b) + ' more' : 'Get 31 days') + '</button></div>').join('');
-  const pk = PL.PACKS.map(p => '<div class="it"><h3>$' + p.usd + '</h3><p>' + PL.fmt(p.pts) + ' points' + (p.pts > p.usd * PL.RATE ? ', ' + Math.round((p.pts / (p.usd * PL.RATE) - 1) * 100) + '% bonus' : '') + '</p><div class="c">' + coin + PL.fmt(p.pts) + '</div><button type="button" disabled>Opens soon</button></div>').join('');
+  const pk = PL.PACKS.map((p, i) => { const bn = p.pts > p.usd * PL.RATE ? Math.round((p.pts / (p.usd * PL.RATE) - 1) * 100) : 0; return '<div class="pk' + (i === 3 ? ' pop' : '') + '"><div class="art">' + (i === 3 ? '<span class="flag">Popular</span>' : '') + artSvg(p.art) + '</div><div class="pb"><div class="pn">' + esc(p.name) + '</div><div class="pp"><b>' + PL.fmt(p.pts) + '</b> points</div>' + (bn ? '<div class="bn">+' + bn + '% bonus</div>' : '<div class="bn off">Starter size</div>') + '<button type="button" disabled>$' + p.usd + ' &middot; Opens soon</button></div></div>'; }).join('');
   const open = mine.filter(c => c.active !== false && (c.uses || 0) < (c.maxUses || 1) && c.note === 'Bought with MCH Points');
   const hist = (P.log || []).map(l => '<div class="hist"><span>' + esc(l.w) + '<br><small style="color:#888">' + new Date(l.t).toLocaleDateString() + '</small></span><b class="' + (l.d > 0 ? 'p' : 'm') + '">' + (l.d > 0 ? '+' : '') + PL.fmt(l.d) + '</b></div>').join('');
   root.innerHTML = '<div class="pcard">' + coin.replace('<img', '<img') + '<div><div style="letter-spacing:.3em;font-weight:800;font-size:.8rem;color:#bbb">MCH POINTS</div><div class="n">' + PL.fmt(b) + '</div><small>Worth ' + PL.usd(b) + ' in food. 225 points = $1.</small></div></div>' +
     '<div class="psec">Add points</div><div class="box"><b>Have a points code?</b><div class="rd" style="margin-top:10px"><input id="pcode" placeholder="Enter your code" maxlength="40" autocomplete="off" autocapitalize="characters"><button type="button" id="pgo">Add points</button></div><div class="msg" id="pmsg"></div></div>' +
-    '<div class="psec">Buy points</div><div class="gr">' + pk + '</div><p style="color:#777;margin-top:10px;font-size:.88rem">Buying points with a card opens soon. Until then, get points from codes.</p>' +
+    '<div class="psec">Buy points</div><div class="pks">' + pk + '</div><p style="color:#777;margin-top:10px;font-size:.88rem">Buying points with a card opens soon. Until then, get points from codes.</p>' +
     (open.length ? '<div class="psec">Your reward codes</div><div class="box">' + open.map(c => '<div class="code"><span>' + esc(c.id) + ' <small style="font-family:Inter,sans-serif;letter-spacing:0;color:#666">' + esc(c.name || '') + '</small></span><button type="button" data-cp="' + esc(c.id) + '">Copy</button></div>').join('') + '<p style="color:#777;margin-top:10px;font-size:.88rem">Type the code in at checkout, in your cart.</p></div>' : '') +
     '<div class="psec">Spend your points</div><div class="gr">' + rw + '</div><div id="pnew"></div>' +
     '<div class="psec">Membership with points</div><div class="gr">' + mm + '</div>' +
