@@ -328,7 +328,7 @@ img{image-rendering:auto}
 .mchp-bar{border-radius:10px!important}
 
 /* ---- sidebar toggle + compact profile ---- */
-#mchSideBtn{position:fixed;top:50%;left:calc(var(--side,260px) - 1px);transform:translateY(-50%);z-index:210;width:22px;height:64px;border-radius:0 8px 8px 0;border:1px solid #2a2a2a;border-left:0;background:#0a0a0a;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:left .45s cubic-bezier(.76,0,.24,1),background .2s,color .2s,width .2s}
+#mchSideBtn{position:fixed;top:50%;left:calc(var(--side,260px) - 1px);transform:translateY(-50%);z-index:210;width:22px;height:64px;border-radius:0 14px 14px 0;border:1px solid #2a2a2a;border-left:0;background:#0a0a0a;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:left .45s cubic-bezier(.76,0,.24,1),background .2s,color .2s,width .2s}
 #mchSideBtn:hover{background:#fff;color:#0a0a0a;border-color:#0a0a0a;width:26px}
 #mchSideBtn svg{width:16px;height:16px}
 #mchSideBtn .sb-ar{transition:transform .35s var(--ease);transform-origin:12px 12px}
@@ -350,7 +350,7 @@ html[data-side="off"] #mchSideBtn .sb-ar{transform:rotate(180deg)}
 .side-bottom .mchu-out{width:24px;height:24px;background:transparent}
 .side-bottom .mchu-out svg{width:14px;height:14px}
 
-#mchTop{position:fixed;right:18px;bottom:22px;z-index:205;width:44px;height:44px;display:none;place-items:center;border:2px solid #0a0a0a;background:#fff;color:#0a0a0a;cursor:pointer;border-radius:0;transition:background .2s,color .2s}
+#mchTop{position:fixed;right:18px;bottom:22px;z-index:205;width:44px;height:44px;display:none;place-items:center;border:2px solid #0a0a0a;background:#fff;color:#0a0a0a;cursor:pointer;border-radius:50%;transition:background .2s,color .2s}
 #mchTop:hover{background:#0a0a0a;color:#fff}
 #mchTop svg{width:20px;height:20px}
 @media(max-width:960px){#mchTop{bottom:84px}}
@@ -369,8 +369,8 @@ button,.btn,a{touch-action:manipulation}
 
 /* ============ REVAMP: sharp black and white, bold and editorial ============ */
 :root{--r:0px;--line:#0a0a0a22}
-.hero,.big,.coll,.cta,.card,.cat,.ccard,.stat,.step,.hw,.fact,.plan,.pcard,.blk,.cm-box,.dm,.pkg,.tile,.ctile,.mi,.thumb,.cthumb,.mimg,.strip figure,.hero-img,.sum,.pay{border-radius:0!important}
-.btn,.sbtn,.addb,.pbtn,.tbtn,.cz-add,button.primary,.chip,.chips button,.burger,.search,.search input,input,select,textarea,.fld input,.pill,.badge,.tag{border-radius:0!important}
+.hero,.big,.coll,.cta,.card,.cat,.ccard,.stat,.step,.hw,.fact,.plan,.pcard,.blk,.cm-box,.dm,.pkg,.tile,.ctile,.mi,.thumb,.cthumb,.mimg,.strip figure,.hero-img,.sum,.pay{border-radius:22px!important}
+.btn,.sbtn,.addb,.pbtn,.tbtn,.cz-add,button.primary,.chip,.chips button,.burger,.search,.search input,input,select,textarea,.fld input,.pill,.badge,.tag{border-radius:99px!important}
 .card,.cat,.ccard,.mi,.stat,.fact,.blk,.plan,.pcard{border:1.5px solid #0a0a0a!important;box-shadow:none!important;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s!important}
 @media(hover:hover){.card:hover,.cat:hover,.ccard:hover,.mi:hover,.plan:hover,.pcard:hover{transform:translate(-4px,-4px)!important;box-shadow:6px 6px 0 #0a0a0a!important}}
 .btn,.sbtn,.pbtn,.tbtn{border:2px solid #0a0a0a;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.8rem}
@@ -378,7 +378,7 @@ button,.btn,a{touch-action:manipulation}
 h1,h2,.serif{letter-spacing:-.025em}
 h1.serif,.phead h1,.hero h1{font-weight:400}
 .topbar{border-bottom:2px solid #0a0a0a;background:#fff}
-.sidebar a{border-radius:0!important;letter-spacing:.04em}
+.sidebar a{border-radius:14px!important;letter-spacing:.04em}
 .sidebar a.on,.sidebar a.active,.sidebar a[aria-current]{background:#fff!important;color:#0a0a0a!important}
 .search{border:1.5px solid #0a0a0a!important;background:#fff}
 input,select,textarea{border:1.5px solid #0a0a0a}
@@ -386,7 +386,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #0a0a0a;outline-offset
 .eyebrow,.kicker,.lbl,.cap{letter-spacing:.2em;text-transform:uppercase;font-weight:800}
 footer{border-top:2px solid #0a0a0a}
 ::selection{background:#0a0a0a;color:#fff}
-.mchn,#mch-upd,.mchp,#mchTop{border-radius:0!important}
+.mchn,#mch-upd,.mchp,#mchTop{border-radius:20px!important}
 .chatdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #fff;margin-left:8px;vertical-align:middle}.chatdot[hidden]{display:none}
 
 /* ============ GLASS DESIGN (Apple-style frosted glass) ============ */
@@ -475,7 +475,7 @@ a,button{-webkit-tap-highlight-color:transparent}
 /* ============ NIGHT MODE (whole page is flipped dark; photos, video and dark panels keep their real colors) ============ */
 html.dark{color-scheme:dark;filter:invert(1) hue-rotate(180deg);background:#fff}
 html.dark :is(img,video,canvas,iframe,picture,[style*="background-image"],.cthumb,.mimg,.cz-bg,.vthumb){filter:invert(1) hue-rotate(180deg)}
-html.dark :is(.sidebar,.hero,.mchp,.mchn-wrap,footer,.chd,#mchClosed,#mchGuard,.mch-pts){filter:invert(1) hue-rotate(180deg)}
+html.dark :is(.sidebar,.hero,.mchp,.mchn-wrap,.chd,#mchClosed,#mchGuard,.mch-pts){filter:invert(1) hue-rotate(180deg)}
 html.dark :is(.sidebar,.hero,.mchp,.mchn-wrap,.chd,#mchClosed,#mchGuard) :is(img,video,canvas,iframe,picture,[style*="background-image"],.cthumb,.mimg){filter:none}
 html.dark .mch-pts{filter:none}
 
@@ -521,3 +521,40 @@ html.dark .mch-pts i{background:#000;color:#fff}
 footer,footer p,footer li,footer a,footer h5,footer .copy,footer .logo-text{color:#0a0a0a}
 footer h5,footer .copy,footer .logo-text small{color:#6b6b6b}
 footer .logo-mark{background:#0a0a0a;color:#fff}
+
+/* ============ SMOOTH, ROUNDED DESIGN (no sharp corners) ============ */
+html{scroll-behavior:smooth}
+footer{max-width:none !important;width:auto !important;margin-left:0 !important;margin-right:0 !important;padding-left:max(40px,calc((100% - 1320px)/2)) !important;padding-right:max(40px,calc((100% - 1320px)/2)) !important}
+@media(max-width:700px){footer{padding-left:20px !important;padding-right:20px !important}}
+.btn,.sbtn,.btn-white,.btn-line,.btn-black,.addb,.chip,.tag,.ctag,.cbadge,.opt,.pill,.eyebrow,.live,.sbtn.back,.cchips button,.search button{border-radius:99px !important}
+.chip{padding-left:16px;padding-right:16px}
+input,select,textarea,.fld>input,.fld>select,.fld>textarea,.inp,.soc{border-radius:14px !important}
+.hero,.cta,.how,.strip,.news,.pcard,.box{border-radius:30px !important;overflow:hidden}
+.hero-img,.collage,.clg,.cat,.stat,.float,.it,.co,.cz-card,.fact,.doc,.card,.ord,.cnote,.tool,.s2,.ftools,.cstat,.ckbox,.cksec+div,.panel,.modal,.dlg,.sheet,.coupon,.ticket,.pk,.chat-box,.cbox{border-radius:22px !important}
+.hero-img img,.collage img{border-radius:inherit}
+.cthumb,.mimg{border-radius:22px 22px 0 0 !important;overflow:hidden}
+.ccard,.mi{border-radius:26px !important;overflow:hidden}
+.logo-mark,.fi,.si,.ci,.hi{border-radius:14px !important}
+.logo{border-radius:16px !important}
+.menu a,.link{border-radius:14px !important}
+.topbar .top-links a,.top-links a{border-radius:99px !important}
+.sidebar .side-bottom>a,.sidebar .side-bottom>div,.sidebar .acct,.sidebar .me,.sidebar [class*="user"]{border-radius:18px !important;overflow:hidden}
+.burger,.mch-theme,.bell,#notifBell,.top-links button{border-radius:50% !important}
+.mchn,.mchn-card,.mchn-wrap>div,#mchGuard>div{border-radius:20px !important;overflow:hidden}
+.mchp,.mchp>*{border-radius:99px}
+.scrim{border-radius:inherit}
+.play{border-radius:50% !important}
+.ddb{border-radius:14px !important}
+table{border-collapse:separate;border-spacing:0}
+.main img{border-radius:inherit}
+.reveal,.rv{will-change:auto}
+[class*="plan"]:not(html):not(body),[class*="card"],[class*="panel"],[class*="tile"],[class*="box"],[class*="empty"],[class*="summary"],[class*="receipt"],[class*="bill"]{border-radius:22px}
+.main [class*="chip"],.main [class*="pill"],.main [class*="badge"],.main [class*="seg"] button,.fchips button,.fsearch,.sort,.tabs a,.tabs button{border-radius:99px}
+.main button:not(.ddb):not([class*="ico"]):not(.mchp *){border-radius:99px}
+.main .ccard button,.main .mi button{border-radius:99px}
+.main label.ptsrow,.main .opt,.main [class*="row"][class*="sel"]{border-radius:16px}
+.cartbox,.cempty,.cartpage>div,.plan,.price,.ptag,.fsearch,.ftools,.msort,.msort select,.sum,.pay{border-radius:22px !important}
+.fsearch,.msort,.ptag{border-radius:99px !important}
+.fsearch{overflow:hidden}
+#mchTop{border-radius:50% !important}
+.mchp,.mchp>*{border-radius:99px !important}
